@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Find Trainer - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-client.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-client.html">Dashboard</a></li>
+      <li><a href="workout.html">Workout</a></li>
+      <li><a href="diet.html">Diet</a></li>
+      <li><a href="progress.html">Progress</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;color:#ccc;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>Find Your <span style="color:#ff6b35;">Trainer</span> 🏋️</h1>
+      <p>Choose the perfect trainer for your fitness journey!</p>
+    </div>
+
+    <!-- MY CURRENT TRAINER -->
+    <div id="my-trainer-section" style="display:none;margin-bottom:40px;">
+      <h2 class="section-title">My Current Trainer</h2>
+      <div class="goal-banner">
+        <div class="goal-banner-left">
+          <div class="goal-icon">🏋️</div>
+          <div>
+            <h3 id="my-trainer-name">Loading...</h3>
+            <p id="my-trainer-specialty" style="color:#888;font-size:14px;"></p>
+            <p id="my-trainer-id" style="color:#ff6b35;font-size:13px;font-weight:600;"></p>
+          </div>
+        </div>
+        <div>
+          <button onclick="changeTrainer()"
+            style="background:transparent;border:1px solid #ff6b35;color:#ff6b35;padding:10px 20px;border-radius:20px;cursor:pointer;font-family:'Poppins',sans-serif;font-size:13px;">
+            🔄 Change Trainer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NO TRAINER -->
+    <div id="no-trainer-banner" class="no-goal-banner" style="margin-bottom:30px;">
+      ⚠️ You haven't selected a trainer yet! Choose one below.
+    </div>
+
+    <!-- SEARCH -->
+    <div style="margin-bottom:25px;">
+      <input type="text" id="search-trainer"
+        placeholder="🔍 Search trainer by name or specialty..."
+        oninput="searchTrainers()"
+        style="width:100%;padding:14px 20px;background:#1a1a1a;border:1px solid #333;border-radius:12px;color:#fff;font-size:15px;font-family:'Poppins',sans-serif;"/>
+    </div>
+
+    <!-- FILTER -->
+    <div class="food-toggle" style="margin-bottom:30px;flex-wrap:wrap;">
+      <button class="toggle-btn active-toggle" onclick="filterSpecialty('all')" id="filter-all">All</button>
+      <button class="toggle-btn" onclick="filterSpecialty('Strength & Conditioning')">💪 Strength</button>
+      <button class="toggle-btn" onclick="filterSpecialty('Cardio & Weight Loss')">🏃 Cardio</button>
+      <button class="toggle-btn" onclick="filterSpecialty('Yoga & Flexibility')">🧘 Yoga</button>
+      <button class="toggle-btn" onclick="filterSpecialty('Nutrition & Diet')">🥗 Nutrition</button>
+      <button class="toggle-btn" onclick="filterSpecialty('Bodybuilding')">🏋️ Bodybuilding</button>
+    </div>
+
+    <h2 class="section-title">Available Trainers</h2>
+    <div id="trainers-loading" style="color:#888;padding:20px;">Loading trainers...</div>
+    <div id="trainers-container"></div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    const clientUser     = checkAuth();
+    var TRAPI            = 'http://localhost:5000/api';
+    var allTrainers      = [];
+    var currentTrainerId = null;
+
+    // Load my current trainer
+    async function loadMyTrainer() {
+      try {
+        const res     = await fetch(TRAPI + '/trainer/my-trainer/' + clientUser.id);
+        const trainer = await res.json();
+
+        if (trainer && trainer.id) {
+          currentTrainerId = trainer.id;
+          document.getElementById('my-trainer-section').style.display = 'block';
+          document.getElementById('no-trainer-banner').style.display  = 'none';
+          document.getElementById('my-trainer-name').textContent      = trainer.name;
+          document.getElementById('my-trainer-specialty').textContent = trainer.trainer_specialty || 'General Fitness';
+          document.getElementById('my-trainer-id').textContent        = 'ID: ' + trainer.unique_id;
+        }
+      } catch (err) {
+        console.error('My trainer error:', err);
+      }
+    }
+
+    // Load all trainers
+    async function loadTrainers() {
+      try {
+        const res   = await fetch(TRAPI + '/trainer/all-trainers');
+        allTrainers = await res.json();
+        document.getElementById('trainers-loading').style.display = 'none';
+
+        if (allTrainers.length === 0) {
+          document.getElementById('trainers-container').innerHTML =
+            '<p style="color:#888;padding:20px;">No trainers registered yet. Check back later!</p>';
+          return;
+        }
+
+        renderTrainers(allTrainers);
+      } catch (err) {
+        document.getElementById('trainers-loading').textContent = '❌ Cannot connect to server!';
+      }
+    }
+
+    // Render trainer cards
+    function renderTrainers(trainers) {
+      if (trainers.length === 0) {
+        document.getElementById('trainers-container').innerHTML =
+          '<p style="color:#888;">No trainers found.</p>';
+        return;
+      }
+
+      const specialtyIcons = {
+        'Strength & Conditioning': '💪',
+        'Cardio & Weight Loss':    '🏃',
+        'Yoga & Flexibility':      '🧘',
+        'Nutrition & Diet':        '🥗',
+        'Bodybuilding':            '🏋️',
+        'CrossFit':                '⚡',
+        'Sports Performance':      '🏅'
+      };
+
+      let html = '<div class="quick-grid">';
+      trainers.forEach(trainer => {
+        const isSelected = trainer.id === currentTrainerId;
+        const icon       = specialtyIcons[trainer.trainer_specialty] || '🏋️';
+        const exp        = trainer.trainer_experience || 0;
+
+        html += `
+          <div class="quick-card" style="${isSelected ? 'border-color:#10b981;' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div class="quick-icon">${icon}</div>
+              <span style="color:#ff6b35;font-size:12px;font-weight:700;">${trainer.unique_id || ''}</span>
+            </div>
+            <h3 style="margin:10px 0 5px;">${trainer.name}</h3>
+            <p style="color:#ff6b35;font-size:13px;font-weight:600;margin-bottom:5px;">
+              ${trainer.trainer_specialty || 'General Fitness'}
+            </p>
+            <p style="color:#666;font-size:12px;margin-bottom:5px;">
+              ⭐ ${exp} years experience
+            </p>
+            <p style="color:#555;font-size:12px;margin-bottom:15px;">
+              📜 ${trainer.trainer_certifications || 'Certified Trainer'}
+            </p>
+
+            ${isSelected
+              ? `<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:20px;padding:8px;color:#10b981;font-size:13px;font-weight:600;text-align:center;">
+                  ✅ Your Current Trainer
+                </div>`
+              : `<button onclick="selectTrainer(${trainer.id}, '${trainer.name}')"
+                  style="width:100%;background:#ff6b35;color:white;border:none;padding:10px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;font-family:'Poppins',sans-serif;">
+                  Select as My Trainer
+                </button>`
+            }
+          </div>`;
+      });
+      html += '</div>';
+      document.getElementById('trainers-container').innerHTML = html;
+    }
+
+    // Select trainer
+    async function selectTrainer(trainerId, trainerName) {
+      if (!confirm('Select ' + trainerName + ' as your trainer?')) return;
+
+      try {
+        const res = await fetch(TRAPI + '/trainer/select-trainer', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            client_id:  clientUser.id,
+            trainer_id: trainerId
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          currentTrainerId = trainerId;
+          alert('✅ ' + trainerName + ' is now your trainer!');
+          loadMyTrainer();
+          renderTrainers(allTrainers);
+        } else {
+          alert('❌ ' + data.message);
+        }
+      } catch (err) {
+        alert('❌ Cannot connect to server!');
+      }
+    }
+
+    // Change trainer
+    function changeTrainer() {
+      document.getElementById('my-trainer-section').style.display = 'none';
+      document.getElementById('no-trainer-banner').style.display  = 'block';
+      currentTrainerId = null;
+      renderTrainers(allTrainers);
+    }
+
+    // Search
+    function searchTrainers() {
+      const query    = document.getElementById('search-trainer').value.toLowerCase();
+      const filtered = allTrainers.filter(t =>
+        t.name.toLowerCase().includes(query) ||
+        (t.trainer_specialty || '').toLowerCase().includes(query)
+      );
+      renderTrainers(filtered);
+    }
+
+    // Filter
+    function filterSpecialty(specialty) {
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active-toggle'));
+      event.target.classList.add('active-toggle');
+      const filtered = specialty === 'all'
+        ? allTrainers
+        : allTrainers.filter(t => t.trainer_specialty === specialty);
+      renderTrainers(filtered);
+    }
+
+    loadMyTrainer();
+    loadTrainers();
+  </script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Trainer Dashboard - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">🏋️ ForgeFit</div>
+    <ul class="nav-links">
+      <li><a href="dashboard-trainer.html">Dashboard</a></li>
+      <li><a href="trainer-clients.html">My Clients</a></li>
+      <li><a href="trainer-all-clients.html">Browse Clients</a></li>
+      <li><a href="trainer-sessions.html">Sessions</a></li>
+      <li><a href="trainer-workout.html">Create Workout</a></li>
+      <li><a href="trainer-diet.html">Create Diet</a></li>
+      <li><span id="welcome-msg" style="color:#ff6b35;font-weight:600;"></span></li>
+      <li><button onclick="logoutTrainer()" class="btn-login" style="cursor:pointer;border:none;background:transparent;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>Trainer Dashboard 🏋️</h1>
+      <p>Welcome back, <span id="trainer-name" style="color:#ff6b35;"></span>!</p>
+    </div>
+
+    <!-- TRAINER ID BANNER -->
+    <div style="background:rgba(59,130,246,0.1);border:1px solid #3b82f6;border-radius:15px;padding:20px 25px;margin-bottom:35px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <p style="color:#888;font-size:13px;margin-bottom:5px;">Your Trainer ID — Share with clients!</p>
+        <h2 id="trainer-unique-id" style="color:#3b82f6;font-size:28px;font-weight:900;">Loading...</h2>
+      </div>
+      <div style="text-align:right;">
+        <p style="color:#888;font-size:13px;">Clients select you using this ID</p>
+        <button onclick="copyTrainerId()" style="background:#3b82f6;color:white;border:none;padding:8px 20px;border-radius:20px;cursor:pointer;font-family:'Poppins',sans-serif;margin-top:8px;">
+          📋 Copy ID
+        </button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-info">
+          <h3>My Clients</h3>
+          <p class="stat-number" id="total-clients">0</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <div class="stat-info">
+          <h3>Total Sessions</h3>
+          <p class="stat-number" id="total-sessions">0</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💪</div>
+        <div class="stat-info">
+          <h3>Workout Plans</h3>
+          <p class="stat-number" id="total-workouts">0</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🥗</div>
+        <div class="stat-info">
+          <h3>Diet Plans</h3>
+          <p class="stat-number" id="total-diets">0</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <h2 class="section-title">Quick Actions</h2>
+    <div class="quick-grid">
+      <div class="quick-card" onclick="window.location.href='trainer-clients.html'">
+        <div class="quick-icon">👥</div>
+        <h3>My Clients</h3>
+        <p>See clients who selected you as trainer</p>
+        <span class="quick-link">View →</span>
+      </div>
+      <div class="quick-card" onclick="window.location.href='trainer-all-clients.html'">
+        <div class="quick-icon">🔍</div>
+        <h3>Browse All Clients</h3>
+        <p>Find and add new clients to train</p>
+        <span class="quick-link">Browse →</span>
+      </div>
+      <div class="quick-card" onclick="window.location.href='trainer-workout.html'">
+        <div class="quick-icon">💪</div>
+        <h3>Create Workout</h3>
+        <p>Build a custom workout plan for a client</p>
+        <span class="quick-link">Create →</span>
+      </div>
+      <div class="quick-card" onclick="window.location.href='trainer-diet.html'">
+        <div class="quick-icon">🥗</div>
+        <h3>Create Diet Plan</h3>
+        <p>Design a custom nutrition plan</p>
+        <span class="quick-link">Create →</span>
+      </div>
+      <div class="quick-card" onclick="window.location.href='trainer-sessions.html'">
+        <div class="quick-icon">📅</div>
+        <h3>Manage Sessions</h3>
+        <p>View and manage all booked sessions</p>
+        <span class="quick-link">View →</span>
+      </div>
+    </div>
+
+    <!-- MY CLIENTS TABLE -->
+    <h2 class="section-title">My Clients</h2>
+    <div id="clients-loading" style="color:#888;padding:20px;">Loading clients...</div>
+    <table class="clients-table" id="clients-table" style="display:none;">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Goal</th>
+          <th>Joined</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="clients-tbody"></tbody>
+    </table>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    const trainerUser = checkAuth();
+    var DAPI          = 'http://localhost:5000/api';
+
+    if (trainerUser) {
+      document.getElementById('trainer-name').textContent      = trainerUser.name;
+      document.getElementById('welcome-msg').textContent       = trainerUser.name;
+      document.getElementById('trainer-unique-id').textContent = trainerUser.unique_id || 'Not set';
+    }
+
+    function copyTrainerId() {
+      const id = trainerUser.unique_id || '';
+      navigator.clipboard.writeText(id);
+      alert('✅ Trainer ID copied: ' + id);
+    }
+
+    function logoutTrainer() {
+      localStorage.clear();
+      window.location.href = '../login-trainer.html';
+    }
+
+    // Load my clients
+    async function loadClients() {
+      try {
+        const res     = await fetch(DAPI + '/trainer/my-clients/' + trainerUser.id);
+        const clients = await res.json();
+
+        document.getElementById('total-clients').textContent    = clients.length;
+        document.getElementById('clients-loading').style.display = 'none';
+
+        if (clients.length === 0) {
+          document.getElementById('clients-table').style.display = 'none';
+          document.getElementById('clients-loading').style.display = 'block';
+          document.getElementById('clients-loading').innerHTML = `
+            <div style="text-align:center;padding:30px;">
+              <p style="color:#ff6b35;font-weight:600;">⚠️ No clients have selected you yet!</p>
+              <p style="color:#888;margin-top:8px;">Share your Trainer ID <strong style="color:#3b82f6;">${trainerUser.unique_id || ''}</strong> with clients!</p>
+              <a href="trainer-all-clients.html" class="btn-primary" style="display:inline-block;margin-top:15px;">Browse All Clients →</a>
+            </div>`;
+          return;
+        }
+
+        document.getElementById('clients-table').style.display = 'table';
+
+        const goalNames = {
+          weightloss: '⬇️ Weight Loss',
+          musclegain: '💪 Muscle Gain',
+          maintain:   '⚖️ Maintain',
+          endurance:  '🏃 Endurance'
+        };
+
+        let html = '';
+        clients.forEach((client, index) => {
+          const date = new Date(client.created_at).toLocaleDateString();
+          const goal = goalNames[client.fitness_goal] || 'Not set';
+          html += `
+            <tr>
+              <td>${index + 1}</td>
+              <td><strong>${client.name}</strong><br><span style="color:#888;font-size:11px;">${client.unique_id || ''}</span></td>
+              <td>${client.email}</td>
+              <td><span style="color:#ff6b35;">${goal}</span></td>
+              <td>${date}</td>
+              <td>
+                <button onclick="window.location.href='trainer-client-detail.html?id=${client.id}'"
+                  style="background:#ff6b35;color:white;border:none;padding:5px 12px;border-radius:15px;cursor:pointer;font-size:12px;margin-right:5px;">
+                  View
+                </button>
+                <button onclick="window.location.href='trainer-workout.html?client_id=${client.id}&client_name=${client.name}'"
+                  style="background:#3b82f6;color:white;border:none;padding:5px 12px;border-radius:15px;cursor:pointer;font-size:12px;">
+                  Workout
+                </button>
+              </td>
+            </tr>`;
+        });
+        document.getElementById('clients-tbody').innerHTML = html;
+
+      } catch (err) {
+        document.getElementById('clients-loading').textContent = '❌ Cannot connect to server!';
+      }
+    }
+
+    // Load stats
+    async function loadStats() {
+      try {
+        const res   = await fetch(DAPI + '/trainer/stats/' + trainerUser.id);
+        const stats = await res.json();
+        document.getElementById('total-sessions').textContent = stats.sessions || 0;
+        document.getElementById('total-workouts').textContent = stats.workouts || 0;
+        document.getElementById('total-diets').textContent    = stats.diets    || 0;
+      } catch (err) { console.error(err); }
+    }
+
+    loadClients();
+    loadStats();
+  </script>
+</body>
+</html>

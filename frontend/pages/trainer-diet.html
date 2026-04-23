@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Diet - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-trainer.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-trainer.html">Dashboard</a></li>
+      <li><a href="trainer-clients.html">Clients</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>Create <span style="color:#ff6b35;">Diet Plan</span> 🥗</h1>
+      <p id="diet-subtitle">Create a custom diet plan for your client</p>
+    </div>
+
+    <div class="progress-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Select Client</label>
+          <select id="client-select">
+            <option value="">Loading clients...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Day</label>
+          <select id="diet-day">
+            <option value="mon">Monday</option>
+            <option value="tue">Tuesday</option>
+            <option value="wed">Wednesday</option>
+            <option value="thu">Thursday</option>
+            <option value="fri">Friday</option>
+            <option value="sat">Saturday</option>
+            <option value="sun">Sunday</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Meal Type</label>
+          <select id="meal-type">
+            <option value="breakfast">🌅 Breakfast</option>
+            <option value="lunch">☀️ Lunch</option>
+            <option value="dinner">🌙 Dinner</option>
+            <option value="snack">🍎 Snack</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Food Name</label>
+          <input type="text" id="food-name" placeholder="e.g. Chicken Breast 200g" />
+        </div>
+        <div class="form-group">
+          <label>Calories</label>
+          <input type="number" id="calories" placeholder="e.g. 330" />
+        </div>
+        <div class="form-group" style="display:flex;align-items:flex-end;">
+          <button class="btn-submit" onclick="addDietItem()">🥗 Add Food Item</button>
+        </div>
+      </div>
+
+      <div id="diet-msg" style="display:none;margin-top:15px;padding:12px;border-radius:10px;"></div>
+    </div>
+
+    <!-- ADDED ITEMS -->
+    <h2 class="section-title">Added Meal Items</h2>
+    <div id="added-diet">
+      <p style="color:#888;">No items added yet.</p>
+    </div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    const user = checkAuth();
+    
+
+    const params        = new URLSearchParams(window.location.search);
+    const preClientId   = params.get('client_id');
+    const preClientName = params.get('client_name');
+
+    if (preClientName) {
+      document.getElementById('diet-subtitle').textContent =
+        `Creating diet plan for ${preClientName}`;
+    }
+
+    async function loadClients() {
+      try {
+        const res     = await fetch(`http://localhost:5000/api/trainer/clients`);
+        const clients = await res.json();
+        let options   = '<option value="">Select client</option>';
+        clients.forEach(c => {
+          const selected = preClientId && c.id == preClientId ? 'selected' : '';
+          options += `<option value="${c.id}" ${selected}>${c.name}</option>`;
+        });
+        document.getElementById('client-select').innerHTML = options;
+      } catch (err) { console.error(err); }
+    }
+
+    let addedItems = [];
+
+    async function addDietItem() {
+      const clientId = document.getElementById('client-select').value;
+      const day      = document.getElementById('diet-day').value;
+      const mealType = document.getElementById('meal-type').value;
+      const foodName = document.getElementById('food-name').value;
+      const calories = document.getElementById('calories').value;
+      const msg      = document.getElementById('diet-msg');
+
+      if (!clientId || !foodName || !calories) {
+        msg.style.display    = 'block';
+        msg.style.background = 'rgba(255,50,50,0.1)';
+        msg.style.border     = '1px solid #ff3333';
+        msg.style.color      = '#ff6666';
+        msg.textContent      = '❌ Please fill all fields!';
+        return;
+      }
+
+      try {
+        const res = await fetch(`http://localhost:5000/api/trainer/clients/diet`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            trainer_id: user.id,
+            client_id:  clientId,
+            meal_type:  mealType,
+            food_name:  foodName,
+            calories:   parseInt(calories),
+            day
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          msg.style.display    = 'block';
+          msg.style.background = 'rgba(50,255,100,0.1)';
+          msg.style.border     = '1px solid #33ff66';
+          msg.style.color      = '#66ff88';
+          msg.textContent      = `✅ ${foodName} added to diet plan!`;
+
+          addedItems.push({ mealType, foodName, calories, day });
+          renderAdded();
+
+          document.getElementById('food-name').value = '';
+          document.getElementById('calories').value  = '';
+        }
+      } catch (err) {
+        msg.style.display = 'block';
+        msg.style.color   = '#ff6666';
+        msg.textContent   = '❌ Cannot connect to server!';
+      }
+    }
+
+    function renderAdded() {
+      if (addedItems.length === 0) return;
+      let html = '<div class="today-workout">';
+      addedItems.forEach(item => {
+        const icons = {breakfast:'🌅',lunch:'☀️',dinner:'🌙',snack:'🍎'};
+        html += `
+          <div class="workout-item">
+            <span class="exercise-name">${icons[item.mealType]} ${item.foodName}</span>
+            <span class="exercise-detail">${item.mealType} — ${item.day.toUpperCase()}</span>
+            <span class="muscle-tag">${item.calories} cal</span>
+          </div>`;
+      });
+      html += '</div>';
+      document.getElementById('added-diet').innerHTML = html;
+    }
+
+    loadClients();
+  </script>
+</body>
+</html>

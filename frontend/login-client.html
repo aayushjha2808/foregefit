@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Client Login - ForgeFit</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="index.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="login-trainer.html" class="btn-login">Trainer Login</a></li>
+      <li><a href="register-client.html" class="btn-register">Join Now</a></li>
+    </ul>
+  </nav>
+
+  <section class="auth-section">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h2>Client Login 💪</h2>
+        <p>Welcome back! Continue your fitness journey</p>
+      </div>
+
+      <div id="error-msg" class="error-msg" style="display:none;"></div>
+      <div id="success-msg" class="success-msg" style="display:none;"></div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="email" placeholder="Your email" />
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Your password" />
+      </div>
+
+      <button class="btn-submit" onclick="loginClient()">
+        Login as Client
+      </button>
+
+      <p class="auth-switch">
+        Don't have account? <a href="register-client.html">Join here</a>
+      </p>
+      <p class="auth-switch" style="margin-top:5px;">
+        Are you a trainer? <a href="login-trainer.html">Trainer Login</a>
+      </p>
+    </div>
+  </section>
+
+  <script>
+    var API = 'http://localhost:5000/api';
+
+    async function loginClient() {
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!email || !password) {
+        showError('Please fill all fields!');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            email,
+            password,
+            expected_role: 'client'
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user',  JSON.stringify(data.user));
+          localStorage.setItem('loggedEmail', data.user.email);
+          // Auto save profile from registration data
+          const profileKey = 'userProfile_' + data.user.email;
+          const existingProfile = JSON.parse(localStorage.getItem(profileKey) || '{}');
+
+          // Only update if fields are empty — don't overwrite what user set
+          const autoProfile = {
+            name:        data.user.name        || existingProfile.name,
+            age:         data.user.age         || existingProfile.age,
+            weight:      data.user.weight      || existingProfile.weight,
+            height:      data.user.height      || existingProfile.height,
+            goal:        data.user.fitness_goal || existingProfile.goal,
+            food:        existingProfile.food  || '',
+            target:      existingProfile.target || ''
+          };
+
+          localStorage.setItem(profileKey,    JSON.stringify(autoProfile));
+          localStorage.setItem('userProfile', JSON.stringify(autoProfile));
+
+          // Clear old profile if different user
+          const currentEmail = localStorage.getItem('loggedEmail');
+          if (currentEmail !== data.user.email) {
+            localStorage.removeItem('userProfile');
+          }
+
+          // Check subscription
+          if (data.subscriptionStatus === 'expired') {
+            showError('Your free trial has expired! Redirecting to subscription page...');
+            setTimeout(() => window.location.href = 'subscription.html', 2000);
+            return;
+          }
+
+          if (data.subscriptionStatus && data.subscriptionStatus.startsWith('trial:')) {
+            const days = data.subscriptionStatus.split(':')[1];
+            showSuccess(`✅ Login successful! ${days} days left in free trial 🎉`);
+          } else {
+            showSuccess('✅ Login successful! Redirecting...');
+          }
+
+          setTimeout(() => {
+            window.location.href = 'pages/dashboard-client.html';
+          }, 1500);
+
+        } else {
+          showError(data.message || 'Login failed!');
+        }
+
+      } catch (err) {
+        showError('Cannot connect to server! Make sure backend is running.');
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-msg');
+      el.textContent   = msg;
+      el.style.display = 'block';
+      document.getElementById('success-msg').style.display = 'none';
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('success-msg');
+      el.textContent   = msg;
+      el.style.display = 'block';
+      document.getElementById('error-msg').style.display = 'none';
+    }
+  </script>
+  <script>
+    document.addEventListener('keydown', function(e) {
+      if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+        window.location.href = 'admin-login.html';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Workout - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-trainer.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-trainer.html">Dashboard</a></li>
+      <li><a href="trainer-clients.html">Clients</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>Create <span style="color:#ff6b35;">Workout Plan</span> 💪</h1>
+      <p id="workout-subtitle">Create a custom workout for your client</p>
+    </div>
+
+    <div class="progress-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Select Client</label>
+          <select id="client-select">
+            <option value="">Loading clients...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Plan Title</label>
+          <input type="text" id="plan-title" placeholder="e.g. Beginner Strength Plan" />
+        </div>
+        <div class="form-group">
+          <label>Day</label>
+          <select id="workout-day">
+            <option value="mon">Monday</option>
+            <option value="tue">Tuesday</option>
+            <option value="wed">Wednesday</option>
+            <option value="thu">Thursday</option>
+            <option value="fri">Friday</option>
+            <option value="sat">Saturday</option>
+            <option value="sun">Sunday</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Exercise Name</label>
+          <input type="text" id="exercise-name" placeholder="e.g. Bench Press" />
+        </div>
+        <div class="form-group">
+          <label>Muscle Group</label>
+          <select id="muscle-group">
+            <option value="Chest">Chest</option>
+            <option value="Back">Back</option>
+            <option value="Legs">Legs</option>
+            <option value="Shoulders">Shoulders</option>
+            <option value="Biceps">Biceps</option>
+            <option value="Triceps">Triceps</option>
+            <option value="Core">Core</option>
+            <option value="Cardio">Cardio</option>
+            <option value="Full Body">Full Body</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Sets</label>
+          <input type="number" id="sets" placeholder="e.g. 4" />
+        </div>
+        <div class="form-group">
+          <label>Reps</label>
+          <input type="text" id="reps" placeholder="e.g. 10 Reps" />
+        </div>
+        <div class="form-group">
+          <label>Rest (seconds)</label>
+          <input type="number" id="rest" placeholder="e.g. 60" />
+        </div>
+      </div>
+
+      <button class="btn-submit" onclick="createWorkout()">
+        💪 Add Exercise to Plan
+      </button>
+      <div id="workout-msg" style="display:none;margin-top:15px;padding:12px;border-radius:10px;"></div>
+    </div>
+
+    <h2 class="section-title">Added Exercises</h2>
+    <div id="added-exercises">
+      <p style="color:#888;">No exercises added yet.</p>
+    </div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    // Get user from localStorage
+    const userRaw = localStorage.getItem('user');
+    const user    = userRaw ? JSON.parse(userRaw) : null;
+    if (!user) window.location.href = '../login-trainer.html';
+
+
+    // Get URL params
+    const params        = new URLSearchParams(window.location.search);
+    const preClientId   = params.get('client_id');
+    const preClientName = params.get('client_name');
+
+    if (preClientName) {
+      document.getElementById('workout-subtitle').textContent =
+        'Creating workout plan for ' + preClientName;
+    }
+
+    // Load all clients into dropdown
+    async function loadClients() {
+      try {
+        const res = await fetch('http://localhost:5000/api/trainer/clients');
+        const clients = await res.json();
+
+        let options = '<option value="">Select client</option>';
+        clients.forEach(c => {
+          const selected = preClientId && c.id == preClientId ? 'selected' : '';
+          options += `<option value="${c.id}" ${selected}>${c.name}</option>`;
+        });
+        document.getElementById('client-select').innerHTML = options;
+      } catch (err) {
+        console.error('Load clients error:', err);
+      }
+    }
+
+    let addedExercises = [];
+
+    // Add exercise function
+    async function createWorkout() {
+      const clientId     = document.getElementById('client-select').value;
+      const title        = document.getElementById('plan-title').value || 'Custom Plan';
+      const day          = document.getElementById('workout-day').value;
+      const exerciseName = document.getElementById('exercise-name').value.trim();
+      const muscleGroup  = document.getElementById('muscle-group').value;
+      const sets         = document.getElementById('sets').value;
+      const reps         = document.getElementById('reps').value.trim();
+      const rest         = document.getElementById('rest').value || 60;
+      const msg          = document.getElementById('workout-msg');
+
+      // Validation
+      if (!clientId) {
+        showMsg('❌ Please select a client!', 'error');
+        return;
+      }
+      if (!exerciseName) {
+        showMsg('❌ Please enter exercise name!', 'error');
+        return;
+      }
+      if (!sets || !reps) {
+        showMsg('❌ Please enter sets and reps!', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch('http://localhost:5000/api/trainer/clients/workout', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            trainer_id:    user ? user.id : null,
+            client_id:     clientId,
+            title:         title,
+            day:           day,
+            exercise_name: exerciseName,
+            muscle_group:  muscleGroup,
+            sets:          parseInt(sets),
+            reps:          reps,
+            rest_seconds:  parseInt(rest)
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showMsg('✅ ' + exerciseName + ' added successfully!', 'success');
+
+          // Add to local list
+          addedExercises.push({
+            exerciseName, muscleGroup, sets, reps, rest, day
+          });
+          renderAdded();
+
+          // Clear input fields
+          document.getElementById('exercise-name').value = '';
+          document.getElementById('sets').value          = '';
+          document.getElementById('reps').value          = '';
+          document.getElementById('rest').value          = '';
+
+        } else {
+          showMsg('❌ ' + (data.message || 'Something went wrong!'), 'error');
+        }
+
+      } catch (err) {
+        console.error('Create workout error:', err);
+        showMsg('❌ Cannot connect to server! Make sure backend is running.', 'error');
+      }
+    }
+
+    // Show message helper
+    function showMsg(text, type) {
+      const msg = document.getElementById('workout-msg');
+      msg.style.display = 'block';
+      if (type === 'success') {
+        msg.style.background = 'rgba(50,255,100,0.1)';
+        msg.style.border     = '1px solid #33ff66';
+        msg.style.color      = '#66ff88';
+      } else {
+        msg.style.background = 'rgba(255,50,50,0.1)';
+        msg.style.border     = '1px solid #ff3333';
+        msg.style.color      = '#ff6666';
+      }
+      msg.textContent = text;
+    }
+
+    // Render added exercises list
+    function renderAdded() {
+      if (addedExercises.length === 0) return;
+
+      let html = '<div class="exercise-list">';
+      addedExercises.forEach(ex => {
+        html += `
+          <div class="exercise-card">
+            <div class="ex-info">
+              <h3>${ex.exerciseName}</h3>
+              <p>${ex.day.toUpperCase()} — ${ex.muscleGroup}</p>
+            </div>
+            <div class="ex-stats">
+              <span class="ex-stat">${ex.sets} Sets</span>
+              <span class="ex-stat">${ex.reps}</span>
+              <span class="ex-stat">${ex.rest}s Rest</span>
+            </div>
+            <span class="muscle-tag">${ex.muscleGroup}</span>
+          </div>`;
+      });
+      html += '</div>';
+
+      document.getElementById('added-exercises').innerHTML = html;
+    }
+
+    // Load clients on page load
+    loadClients();
+  </script>
+</body>
+</html>

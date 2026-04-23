@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Clients - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-trainer.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-trainer.html">Dashboard</a></li>
+      <li><a href="trainer-all-clients.html">Browse All Clients</a></li>
+      <li><a href="trainer-sessions.html">Sessions</a></li>
+      <li><a href="trainer-workout.html">Create Workout</a></li>
+      <li><a href="trainer-diet.html">Create Diet</a></li>
+      <li><button onclick="logoutTrainer()" class="btn-login" style="cursor:pointer;border:none;background:transparent;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>My <span style="color:#ff6b35;">Clients</span> 👥</h1>
+      <p>Clients who have selected you as their trainer</p>
+    </div>
+
+    <!-- SEARCH -->
+    <div style="margin-bottom:25px;">
+      <input type="text" id="search-input"
+        placeholder="🔍 Search client by name or email..."
+        oninput="searchClients()"
+        style="width:100%;padding:14px 20px;background:#1a1a1a;border:1px solid #333;border-radius:12px;color:#fff;font-size:15px;font-family:'Poppins',sans-serif;"/>
+    </div>
+
+    <div id="clients-loading" style="color:#888;padding:20px;">Loading clients...</div>
+    <div class="client-cards" id="client-cards"></div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    const trainerUser = checkAuth();
+    var TAPI          = 'http://localhost:5000/api';
+    var allClients    = [];
+
+    async function loadClients() {
+      try {
+        // Show MY clients (who selected me as trainer)
+        const res  = await fetch(TAPI + '/trainer/my-clients/' + trainerUser.id);
+        allClients = await res.json();
+        document.getElementById('clients-loading').style.display = 'none';
+
+        if (allClients.length === 0) {
+          document.getElementById('client-cards').innerHTML = `
+            <div style="text-align:center;padding:60px;color:#888;">
+              <div style="font-size:60px;margin-bottom:20px;">👥</div>
+              <h3 style="color:#ff6b35;margin-bottom:10px;">No clients yet!</h3>
+              <p>No clients have selected you as their trainer yet.</p>
+              <p style="margin-top:10px;">Share your Trainer ID with clients so they can find you!</p>
+              <div style="background:#1a1a1a;border:1px solid #ff6b35;border-radius:12px;padding:20px;margin-top:20px;display:inline-block;">
+                <p style="color:#888;font-size:13px;">Your Trainer ID</p>
+                <h2 style="color:#ff6b35;">${trainerUser.unique_id || 'Not set'}</h2>
+              </div>
+              <br><br>
+              <a href="trainer-all-clients.html" class="btn-primary" style="display:inline-block;margin-top:15px;">
+                Browse All Clients →
+              </a>
+            </div>`;
+          return;
+        }
+
+        renderClients(allClients);
+      } catch (err) {
+        document.getElementById('clients-loading').textContent = '❌ Cannot connect to server!';
+      }
+    }
+
+    function renderClients(clients) {
+      const goalNames = {
+        weightloss: '⬇️ Weight Loss',
+        musclegain: '💪 Muscle Gain',
+        maintain:   '⚖️ Maintain',
+        endurance:  '🏃 Endurance'
+      };
+
+      let html = '<div class="quick-grid">';
+      clients.forEach(client => {
+        const date = new Date(client.created_at).toLocaleDateString();
+        const goal = goalNames[client.fitness_goal] || 'Not set';
+
+        html += `
+          <div class="quick-card">
+            <div class="quick-icon">👤</div>
+            <h3>${client.name}</h3>
+            <p style="color:#ff6b35;font-size:12px;font-weight:600;">${client.unique_id || '--'}</p>
+            <p style="color:#888;font-size:13px;">${client.email}</p>
+            <div style="background:#111;border-radius:10px;padding:10px;margin:10px 0;text-align:left;">
+              <p style="color:#ccc;font-size:12px;margin:2px 0;">🎯 ${goal}</p>
+              <p style="color:#ccc;font-size:12px;margin:2px 0;">⚖️ ${client.weight || '--'} kg | 📏 ${client.height || '--'} cm</p>
+              <p style="color:#ccc;font-size:12px;margin:2px 0;">🎂 Age: ${client.age || '--'}</p>
+            </div>
+            <p style="color:#555;font-size:12px;margin-bottom:15px;">Joined: ${date}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button onclick="window.location.href='trainer-client-detail.html?id=${client.id}'"
+                style="flex:1;background:#ff6b35;color:white;border:none;padding:7px;border-radius:20px;cursor:pointer;font-size:12px;font-family:'Poppins',sans-serif;">
+                👤 View
+              </button>
+              <button onclick="window.location.href='trainer-workout.html?client_id=${client.id}&client_name=${client.name}'"
+                style="flex:1;background:#3b82f6;color:white;border:none;padding:7px;border-radius:20px;cursor:pointer;font-size:12px;font-family:'Poppins',sans-serif;">
+                💪 Workout
+              </button>
+              <button onclick="window.location.href='trainer-diet.html?client_id=${client.id}&client_name=${client.name}'"
+                style="flex:1;background:#10b981;color:white;border:none;padding:7px;border-radius:20px;cursor:pointer;font-size:12px;font-family:'Poppins',sans-serif;">
+                🥗 Diet
+              </button>
+            </div>
+          </div>`;
+      });
+      html += '</div>';
+      document.getElementById('client-cards').innerHTML = html;
+    }
+
+    function searchClients() {
+      const query    = document.getElementById('search-input').value.toLowerCase();
+      const filtered = allClients.filter(c =>
+        c.name.toLowerCase().includes(query) ||
+        c.email.toLowerCase().includes(query)
+      );
+      renderClients(filtered);
+    }
+
+    function logoutTrainer() {
+      localStorage.clear();
+      window.location.href = '../login-trainer.html';
+    }
+
+    loadClients();
+  </script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Workouts - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-client.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-client.html">Dashboard</a></li>
+      <li><a href="diet.html">Diet</a></li>
+      <li><a href="progress.html">Progress</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;color:#ccc;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>My <span style="color:#ff6b35;">Workout Plans</span> 💪</h1>
+      <p>Your personalized training program</p>
+    </div>
+
+    <!-- WEEKLY SCHEDULE -->
+    <h2 class="section-title">Weekly Schedule</h2>
+    <div class="week-grid">
+  <div class="day-card active-day" onclick="showDay('mon')"><h4>MON</h4><p>Chest & Triceps</p></div>
+  <div class="day-card" onclick="showDay('tue')"><h4>TUE</h4><p>Back & Biceps</p></div>
+  <div class="day-card" onclick="showDay('wed')"><h4>WED</h4><p>Rest Day 😴</p></div>
+  <div class="day-card" onclick="showDay('thu')"><h4>THU</h4><p>Legs & Shoulders</p></div>
+  <div class="day-card" onclick="showDay('fri')"><h4>FRI</h4><p>Full Body</p></div>
+  <div class="day-card" onclick="showDay('sat')"><h4>SAT</h4><p>Cardio 🏃</p></div>
+  <div class="day-card" onclick="showDay('sun')"><h4>SUN</h4><p>Rest Day 😴</p></div>
+</div>
+
+    <!-- MONDAY WORKOUT -->
+    <div id="day-mon" class="day-section"></div>
+    <h2 class="section-title">Monday — Chest & Triceps</h2>
+    <div class="exercise-list">
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Bench Press</h3><p>Primary muscle: Chest</p></div>
+        <div class="ex-stats"><span class="ex-stat">4 Sets</span><span class="ex-stat">10 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Chest</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Incline Dumbbell Press</h3><p>Primary muscle: Upper Chest</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">12 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Chest</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Tricep Pushdown</h3><p>Primary muscle: Triceps</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">15 Reps</span><span class="ex-stat">45s Rest</span></div>
+        <span class="muscle-tag">Triceps</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Skull Crushers</h3><p>Primary muscle: Triceps</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">12 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Triceps</span>
+      </div>
+    </div>
+    </div>
+
+    <!-- TUESDAY WORKOUT -->
+    <div id="day-tue" class="day-section" style="display:none;"></div>
+    <h2 class="section-title">Tuesday — Back & Biceps</h2>
+    <div class="exercise-list">
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Deadlift</h3><p>Primary muscle: Back</p></div>
+        <div class="ex-stats"><span class="ex-stat">4 Sets</span><span class="ex-stat">8 Reps</span><span class="ex-stat">90s Rest</span></div>
+        <span class="muscle-tag">Back</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Pull Ups</h3><p>Primary muscle: Lats</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">10 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Back</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Barbell Row</h3><p>Primary muscle: Upper Back</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">12 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Back</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Bicep Curls</h3><p>Primary muscle: Biceps</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">15 Reps</span><span class="ex-stat">45s Rest</span></div>
+        <span class="muscle-tag">Biceps</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Hammer Curls</h3><p>Primary muscle: Biceps</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">12 Reps</span><span class="ex-stat">45s Rest</span></div>
+        <span class="muscle-tag">Biceps</span>
+      </div>
+    </div>
+    </div>
+
+    <!-- WEDNESDAY REST -->
+    <div id="day-wed" class="day-section" style="display:none;"></div>
+    <h2 class="section-title">Wednesday — Rest Day 😴</h2>
+    <div class="today-workout">
+      <div class="workout-item">
+        <span class="exercise-name">😴 Complete Rest</span>
+        <span class="exercise-detail">Let your muscles recover and grow</span>
+        <span class="muscle-tag">Recovery</span>
+      </div>
+      <div class="workout-item">
+        <span class="exercise-name">🚶 Light Walk</span>
+        <span class="exercise-detail">Optional 20-30 min walk</span>
+        <span class="muscle-tag">Cardio</span>
+      </div>
+      <div class="workout-item">
+        <span class="exercise-name">🧘 Stretching</span>
+        <span class="exercise-detail">10-15 min full body stretch</span>
+        <span class="muscle-tag">Flexibility</span>
+      </div>
+    </div>
+    </div>
+
+    <!-- THURSDAY WORKOUT -->
+    <div id="day-thu" class="day-section" style="display:none;"></div>
+    <h2 class="section-title">Thursday — Legs & Shoulders</h2>
+    <div class="exercise-list">
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Squats</h3><p>Primary muscle: Quadriceps</p></div>
+        <div class="ex-stats"><span class="ex-stat">4 Sets</span><span class="ex-stat">12 Reps</span><span class="ex-stat">90s Rest</span></div>
+        <span class="muscle-tag">Legs</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Leg Press</h3><p>Primary muscle: Legs</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">15 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Legs</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Lunges</h3><p>Primary muscle: Quads & Glutes</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">12 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Legs</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Shoulder Press</h3><p>Primary muscle: Shoulders</p></div>
+        <div class="ex-stats"><span class="ex-stat">4 Sets</span><span class="ex-stat">10 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Shoulders</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Lateral Raises</h3><p>Primary muscle: Side Delts</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">15 Reps</span><span class="ex-stat">45s Rest</span></div>
+        <span class="muscle-tag">Shoulders</span>
+      </div>
+    </div>
+    </div>
+
+    <!-- FRIDAY WORKOUT -->
+    <div id="day-fri" class="day-section" style="display:none;"></div>
+    <h2 class="section-title">Friday — Full Body</h2>
+    <div class="exercise-list">
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Push Ups</h3><p>Primary muscle: Chest & Triceps</p></div>
+        <div class="ex-stats"><span class="ex-stat">4 Sets</span><span class="ex-stat">20 Reps</span><span class="ex-stat">45s Rest</span></div>
+        <span class="muscle-tag">Chest</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Dumbbell Row</h3><p>Primary muscle: Back</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">12 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Back</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Goblet Squat</h3><p>Primary muscle: Legs</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">15 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Legs</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Plank</h3><p>Primary muscle: Core</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">60s Hold</span><span class="ex-stat">30s Rest</span></div>
+        <span class="muscle-tag">Core</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Burpees</h3><p>Primary muscle: Full Body</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">10 Reps</span><span class="ex-stat">60s Rest</span></div>
+        <span class="muscle-tag">Full Body</span>
+      </div>
+    </div>
+    </div>
+
+    <!-- SATURDAY CARDIO -->
+    <div id="day-sat" class="day-section" style="display:none;"></div>
+    <h2 class="section-title">Saturday — Cardio 🏃</h2>
+    <div class="exercise-list">
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Treadmill Run</h3><p>Steady pace cardio</p></div>
+        <div class="ex-stats"><span class="ex-stat">1 Set</span><span class="ex-stat">20 Mins</span><span class="ex-stat">Medium Pace</span></div>
+        <span class="muscle-tag">Cardio</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Jump Rope</h3><p>High intensity cardio</p></div>
+        <div class="ex-stats"><span class="ex-stat">5 Sets</span><span class="ex-stat">2 Mins</span><span class="ex-stat">30s Rest</span></div>
+        <span class="muscle-tag">Cardio</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Cycling</h3><p>Low impact cardio</p></div>
+        <div class="ex-stats"><span class="ex-stat">1 Set</span><span class="ex-stat">15 Mins</span><span class="ex-stat">steady pace</span></div>
+        <span class="muscle-tag">Cardio</span>
+      </div>
+      <div class="exercise-card">
+        <div class="ex-info"><h3>Mountain Climbers</h3><p>Core & Cardio</p></div>
+        <div class="ex-stats"><span class="ex-stat">3 Sets</span><span class="ex-stat">30 Reps</span><span class="ex-stat">30s Rest</span></div>
+        <span class="muscle-tag">Core</span>
+      </div>
+    </div>
+    </div>
+
+
+    <!-- SUNDAY REST -->
+    <div id="day-sun" class="day-section" style="display:none;"></div>
+    <h2 class="section-title">Sunday — Rest Day 😴</h2>
+    <div class="today-workout">
+      <div class="workout-item">
+        <span class="exercise-name">😴 Full Rest</span>
+        <span class="exercise-detail">Complete rest for full recovery</span>
+        <span class="muscle-tag">Recovery</span>
+      </div>
+      <div class="workout-item">
+        <span class="exercise-name">🧘 Yoga</span>
+        <span class="exercise-detail">Optional light yoga session</span>
+        <span class="muscle-tag">Flexibility</span>
+      </div>
+      <div class="workout-item">
+        <span class="exercise-name">🍽️ Meal Prep</span>
+        <span class="exercise-detail">Prepare healthy meals for the week</span>
+        <span class="muscle-tag">Nutrition</span>
+      </div>
+    </div>
+    </div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+<script>
+  checkAuth();
+
+const days = ['sun','mon','tue','wed','thu','fri','sat'];
+const today = days[new Date().getDay()];
+showDay(today);
+
+function showDay(day) {
+  // Hide all day sections
+  document.querySelectorAll('.day-section').forEach(el => {
+    el.style.display = 'none';
+  });
+
+  // Remove active from all day cards
+  document.querySelectorAll('.day-card').forEach(el => {
+    el.classList.remove('active-day');
+  });
+
+  // Show only selected day
+  document.getElementById('day-' + day).style.display = 'block';
+
+  // Highlight selected day card
+  const allDays = ['mon','tue','wed','thu','fri','sat','sun'];
+  const index = allDays.indexOf(day);
+  document.querySelectorAll('.day-card')[index].classList.add('active-day');
+
+  // Scroll to top of workout section smoothly
+  document.getElementById('day-' + day).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>

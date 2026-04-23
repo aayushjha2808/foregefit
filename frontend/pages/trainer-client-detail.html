@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Client Detail - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-trainer.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-trainer.html">Dashboard</a></li>
+      <li><a href="trainer-clients.html">← Back to Clients</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>Client <span style="color:#ff6b35;" id="client-name-title">Profile</span> 👤</h1>
+      <p id="client-email-title" style="color:#888;"></p>
+    </div>
+
+    <!-- CLIENT INFO -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">👤</div>
+        <div class="stat-info">
+          <h3>Name</h3>
+          <p class="stat-number" id="detail-name" style="font-size:16px;">--</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📧</div>
+        <div class="stat-info">
+          <h3>Email</h3>
+          <p class="stat-number" id="detail-email" style="font-size:13px;">--</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <div class="stat-info">
+          <h3>Joined</h3>
+          <p class="stat-number" id="detail-joined" style="font-size:14px;">--</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-info">
+          <h3>Progress Logs</h3>
+          <p class="stat-number" id="detail-logs">0</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div style="display:flex;gap:15px;margin-bottom:40px;flex-wrap:wrap;">
+      <button id="btn-add-workout" class="btn-primary" style="border:none;cursor:pointer;">
+        💪 Add Workout Plan
+      </button>
+      <button id="btn-add-diet" class="btn-primary" style="border:none;cursor:pointer;background:#10b981;">
+        🥗 Add Diet Plan
+      </button>
+      <button id="btn-book-session" class="btn-primary" style="border:none;cursor:pointer;background:#3b82f6;">
+        📅 Book Session
+      </button>
+    </div>
+
+    <!-- PROGRESS LOGS -->
+    <h2 class="section-title">Progress Logs</h2>
+    <div id="progress-container">
+      <p style="color:#888;">Loading progress...</p>
+    </div>
+
+    <!-- WORKOUTS -->
+    <h2 class="section-title">Assigned Workouts</h2>
+    <div id="workout-container">
+      <p style="color:#888;">Loading workouts...</p>
+    </div>
+
+    <!-- DIET -->
+    <h2 class="section-title">Assigned Diet Plans</h2>
+    <div id="diet-container">
+      <p style="color:#888;">Loading diet plans...</p>
+    </div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    checkAuth();
+    
+
+    // Get client ID from URL
+    const params   = new URLSearchParams(window.location.search);
+    const clientId = params.get('id');
+
+    if (!clientId) window.location.href = 'trainer-clients.html';
+
+    // Load client details
+    async function loadClientDetail() {
+      try {
+        // Client info
+        const res    = await fetch(`http://localhost:5000/api/trainer/clients/${clientId}`);
+        const client = await res.json();
+
+        document.getElementById('client-name-title').textContent = client.name;
+        document.getElementById('client-email-title').textContent = client.email;
+        document.getElementById('detail-name').textContent   = client.name;
+        document.getElementById('detail-email').textContent  = client.email;
+        document.getElementById('detail-joined').textContent =
+          new Date(client.created_at).toLocaleDateString();
+
+        // Set button links
+        document.getElementById('btn-add-workout').onclick = () =>
+          window.location.href = `trainer-workout.html?client_id=${clientId}&client_name=${client.name}`;
+        document.getElementById('btn-add-diet').onclick = () =>
+          window.location.href = `trainer-diet.html?client_id=${clientId}&client_name=${client.name}`;
+        document.getElementById('btn-book-session').onclick = () =>
+          window.location.href = `trainer-sessions.html?client_id=${clientId}&client_name=${client.name}`;
+
+        // Progress logs
+        const progRes  = await fetch(`http://localhost:5000/api/trainer/clients/${clientId}/progress`);
+        const progress = await progRes.json();
+
+        document.getElementById('detail-logs').textContent = progress.length;
+
+        if (progress.length === 0) {
+          document.getElementById('progress-container').innerHTML =
+            '<p style="color:#888;">No progress logs yet.</p>';
+        } else {
+          let html = '<div class="today-workout">';
+          progress.forEach(log => {
+            html += `
+              <div class="workout-item">
+                <span class="exercise-name">📅 ${log.log_date}</span>
+                <span class="exercise-detail">Weight: ${log.weight} kg</span>
+                <span class="muscle-tag">${log.notes || 'No notes'}</span>
+              </div>`;
+          });
+          html += '</div>';
+          document.getElementById('progress-container').innerHTML = html;
+        }
+
+        // Workouts
+        const workRes  = await fetch(`http://localhost:5000/api/trainer/clients/${clientId}/workouts`);
+        const workouts = await workRes.json();
+
+        if (workouts.length === 0) {
+          document.getElementById('workout-container').innerHTML =
+            '<p style="color:#888;">No workouts assigned yet.</p>';
+        } else {
+          let html = '<div class="exercise-list">';
+          workouts.forEach(w => {
+            html += `
+              <div class="exercise-card">
+                <div class="ex-info">
+                  <h3>${w.exercise_name}</h3>
+                  <p>${w.title} — ${w.day.toUpperCase()}</p>
+                </div>
+                <div class="ex-stats">
+                  <span class="ex-stat">${w.sets} Sets</span>
+                  <span class="ex-stat">${w.reps}</span>
+                  <span class="ex-stat">${w.rest_seconds}s Rest</span>
+                </div>
+                <span class="muscle-tag">${w.muscle_group}</span>
+              </div>`;
+          });
+          html += '</div>';
+          document.getElementById('workout-container').innerHTML = html;
+        }
+
+        // Diet
+        const dietRes = await fetch(`http://localhost:5000/api/trainer/clients/${clientId}/diet`);
+        const diet    = await dietRes.json();
+
+        if (diet.length === 0) {
+          document.getElementById('diet-container').innerHTML =
+            '<p style="color:#888;">No diet plans assigned yet.</p>';
+        } else {
+          let html = '<div class="today-workout">';
+          diet.forEach(d => {
+            html += `
+              <div class="workout-item">
+                <span class="exercise-name">${d.meal_type} — ${d.food_name}</span>
+                <span class="exercise-detail">${d.day.toUpperCase()}</span>
+                <span class="muscle-tag">${d.calories} cal</span>
+              </div>`;
+          });
+          html += '</div>';
+          document.getElementById('diet-container').innerHTML = html;
+        }
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    loadClientDetail();
+  </script>
+</body>
+</html>

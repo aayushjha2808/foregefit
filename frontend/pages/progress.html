@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Progress - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-client.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-client.html">Dashboard</a></li>
+      <li><a href="workout.html">Workout</a></li>
+      <li><a href="diet.html">Diet</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;color:#ccc;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>My <span style="color:#ff6b35;">Progress</span> 📊</h1>
+      <p>Track your fitness journey towards your goal</p>
+    </div>
+
+    <!-- GOAL PROGRESS CARD -->
+    <div class="goal-progress-card" id="goal-progress-card">
+      <div class="gp-left">
+        <h3 id="gp-goal-title">Set your goal in Profile!</h3>
+        <p id="gp-goal-desc" style="color:#888;font-size:14px;margin-top:5px;">Go to Profile page and set your fitness goal</p>
+        <a href="profile.html" id="gp-set-link" class="btn-primary" style="display:inline-block;margin-top:15px;font-size:14px;padding:10px 25px;">Set Goal →</a>
+      </div>
+      <div class="gp-right" id="gp-right" style="display:none;">
+        <div class="gp-stats">
+          <div class="gp-stat">
+            <p>Starting</p>
+            <h2 id="gp-start">--</h2>
+            <span>kg</span>
+          </div>
+          <div class="gp-arrow">🎯</div>
+          <div class="gp-stat">
+            <h2 id="gp-current" style="color:#ff6b35;">--</h2>
+            <p>Current</p>
+            <span>kg</span>
+          </div>
+          <div class="gp-arrow">→</div>
+          <div class="gp-stat">
+            <p>Target</p>
+            <h2 id="gp-target" style="color:#10b981;">--</h2>
+            <span>kg</span>
+          </div>
+        </div>
+        <div style="margin-top:20px;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+            <span style="color:#ccc;font-size:14px;">Progress towards goal</span>
+            <span style="color:#ff6b35;font-weight:700;" id="gp-pct">0%</span>
+          </div>
+          <div style="height:12px;background:#222;border-radius:10px;">
+            <div id="gp-bar" style="height:100%;background:#ff6b35;border-radius:10px;width:0%;transition:width 1s;"></div>
+          </div>
+          <p style="color:#888;font-size:13px;margin-top:8px;" id="gp-remaining-text">-- kg remaining to reach your goal</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG PROGRESS FORM -->
+    <h2 class="section-title">Log Today's Progress</h2>
+    <div class="progress-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Weight (kg)</label>
+          <input type="number" id="weight" placeholder="e.g. 75" />
+        </div>
+        <div class="form-group">
+          <label>Chest (cm)</label>
+          <input type="number" id="chest" placeholder="e.g. 95" />
+        </div>
+        <div class="form-group">
+          <label>Waist (cm)</label>
+          <input type="number" id="waist" placeholder="e.g. 80" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Arms (cm)</label>
+          <input type="number" id="arms" placeholder="e.g. 35" />
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="notes" placeholder="How do you feel today?" />
+        </div>
+        <div class="form-group" style="display:flex;align-items:flex-end;">
+          <button class="btn-submit" onclick="logProgress()">Save Progress</button>
+        </div>
+      </div>
+      <div id="progress-msg" style="display:none;margin-top:10px;padding:12px;border-radius:10px;"></div>
+    </div>
+
+    <!-- WEIGHT CHART -->
+    <h2 class="section-title">Weight Progress Chart</h2>
+    <div class="chart-container">
+      <canvas id="weightChart"></canvas>
+    </div>
+
+    <!-- BMI CALCULATOR -->
+    <h2 class="section-title">BMI Calculator</h2>
+    <div class="bmi-card">
+      <div class="form-row" style="max-width:450px;margin:0 auto 20px;">
+        <div class="form-group">
+          <label>Height (cm)</label>
+          <input type="number" id="height" placeholder="e.g. 175" />
+        </div>
+        <div class="form-group">
+          <label>Weight (kg)</label>
+          <input type="number" id="bmi-weight" placeholder="e.g. 70" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="calculateBMI()">Calculate BMI</button>
+      <div class="bmi-result" id="bmi-value">--</div>
+      <div class="bmi-label" id="bmi-label">Enter your height and weight above</div>
+      <div id="bmi-advice" style="margin-top:15px;color:#888;font-size:14px;"></div>
+    </div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    checkAuth();
+
+    // Load profile
+    const currentUser  = JSON.parse(localStorage.getItem('user') || '{}');
+    const profileKey   = 'userProfile_' + currentUser.email;
+    const profile      = JSON.parse(localStorage.getItem(profileKey) || '{}');
+
+    if (profile.goal && profile.weight && profile.target) {
+      document.getElementById('gp-right').style.display  = 'block';
+      document.getElementById('gp-set-link').style.display = 'none';
+
+      const cw = parseFloat(profile.weight);
+      const tw = parseFloat(profile.target);
+
+      const goalTitles = {
+        weightloss: '⬇️ Weight Loss Goal',
+        musclegain: '💪 Muscle Gain Goal',
+        maintain:   '⚖️ Maintain Weight Goal',
+        endurance:  '🏃 Endurance Goal'
+      };
+
+      document.getElementById('gp-goal-title').textContent = goalTitles[profile.goal] || 'My Goal';
+      document.getElementById('gp-goal-desc').textContent  =
+        profile.goal === 'weightloss' ? `Lose ${Math.abs(cw - tw).toFixed(1)} kg to reach your target` :
+        profile.goal === 'musclegain' ? `Gain ${Math.abs(tw - cw).toFixed(1)} kg to reach your target` :
+        'Stay consistent with your fitness routine!';
+
+      document.getElementById('gp-start').textContent   = cw;
+      document.getElementById('gp-current').textContent = cw;
+      document.getElementById('gp-target').textContent  = tw;
+
+      const diff = Math.abs(cw - tw).toFixed(1);
+      const pct  = Math.min(5, 100);
+
+      document.getElementById('gp-pct').textContent          = '5%';
+      document.getElementById('gp-bar').style.width          = '5%';
+      document.getElementById('gp-remaining-text').textContent = diff + ' kg remaining to reach your goal';
+    }
+
+    // Weight chart
+    const profile2 = JSON.parse(localStorage.getItem('userProfile') || '{}');
+    const startWeight = parseFloat(profile2.weight) || 80;
+    const targetWeight = parseFloat(profile2.target) || 70;
+    const isLoss = startWeight > targetWeight;
+
+    const chartData = [];
+    for (let i = 0; i < 8; i++) {
+      if (isLoss) {
+        chartData.push(parseFloat((startWeight - i * 0.3).toFixed(1)));
+      } else {
+        chartData.push(parseFloat((startWeight + i * 0.3).toFixed(1)));
+      }
+    }
+
+    const ctx = document.getElementById('weightChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Week 1','Week 2','Week 3','Week 4','Week 5','Week 6','Week 7','Week 8'],
+        datasets: [
+          {
+            label: 'Your Weight (kg)',
+            data: chartData,
+            borderColor: '#ff6b35',
+            backgroundColor: 'rgba(255,107,53,0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#ff6b35',
+            pointRadius: 5
+          },
+          {
+            label: 'Target Weight (kg)',
+            data: Array(8).fill(targetWeight),
+            borderColor: '#10b981',
+            borderWidth: 2,
+            borderDash: [5, 5],
+            pointRadius: 0,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: '#ccc' } }
+        },
+        scales: {
+          x: { ticks: { color: '#888' }, grid: { color: '#222' } },
+          y: { ticks: { color: '#888' }, grid: { color: '#222' } }
+        }
+      }
+    });
+
+    // BMI Calculator
+    function calculateBMI() {
+      const height = parseFloat(document.getElementById('height').value) / 100;
+      const weight = parseFloat(document.getElementById('bmi-weight').value);
+
+      if (!height || !weight) {
+        alert('Please enter height and weight!');
+        return;
+      }
+
+      const bmi = (weight / (height * height)).toFixed(1);
+      document.getElementById('bmi-value').textContent = bmi;
+
+      let label = '';
+      let advice = '';
+      const goal = profile.goal || '';
+
+      if (bmi < 18.5) {
+        label  = '⚠️ Underweight';
+        advice = goal === 'musclegain'
+          ? '✅ Good start for muscle gain! Focus on high protein diet.'
+          : '⚠️ You need to gain some weight first. Consider a muscle gain plan.';
+      } else if (bmi < 24.9) {
+        label  = '✅ Normal Weight';
+        advice = goal === 'weightloss'
+          ? '✅ You are already at healthy weight! Focus on toning.'
+          : '✅ Great! Keep maintaining this healthy weight.';
+      } else if (bmi < 29.9) {
+        label  = '⚠️ Overweight';
+        advice = '💡 Weight loss plan recommended. Focus on cardio and low calorie diet.';
+      } else {
+        label  = '🚨 Obese';
+        advice = '🚨 Please consult a doctor. Start with light cardio and healthy eating.';
+      }
+
+      document.getElementById('bmi-label').textContent  = label;
+      document.getElementById('bmi-advice').textContent = advice;
+    }
+
+    // Log Progress
+    function logProgress() {
+      const weight = document.getElementById('weight').value;
+      const notes  = document.getElementById('notes').value;
+      const msg    = document.getElementById('progress-msg');
+
+      if (!weight) {
+        msg.style.display    = 'block';
+        msg.style.background = 'rgba(255,50,50,0.1)';
+        msg.style.border     = '1px solid #ff3333';
+        msg.style.color      = '#ff6666';
+        msg.textContent      = '❌ Please enter your weight!';
+        return;
+      }
+
+      // Update current weight in profile
+      const p = JSON.parse(localStorage.getItem('userProfile') || '{}');
+      p.weight = weight;
+      localStorage.setItem('userProfile', JSON.stringify(p));
+
+      msg.style.display    = 'block';
+      msg.style.background = 'rgba(50,255,100,0.1)';
+      msg.style.border     = '1px solid #33ff66';
+      msg.style.color      = '#66ff88';
+      msg.textContent      = '✅ Progress saved! Dashboard updated.';
+
+      document.getElementById('weight').value = '';
+      document.getElementById('notes').value  = '';
+    }
+  </script>
+</body>
+</html>

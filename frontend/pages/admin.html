@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- ADMIN NAVBAR -->
+  <nav style="display:flex;justify-content:space-between;align-items:center;padding:15px 40px;background:#111;border-bottom:1px solid #222;position:sticky;top:0;z-index:100;">
+    <div style="display:flex;align-items:center;gap:15px;">
+      <span style="font-size:24px;">⚙️</span>
+      <div>
+        <h3 style="font-size:16px;font-weight:700;color:#fff;margin:0;">ForgeFit Admin</h3>
+        <p style="font-size:11px;color:#ff6b35;margin:0;letter-spacing:2px;">CONTROL PANEL</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px;">
+      <span id="admin-name" style="color:#ccc;font-size:14px;"></span>
+      <button onclick="logoutAdmin()"
+        style="background:#ff3333;color:white;border:none;padding:8px 20px;border-radius:20px;cursor:pointer;font-family:'Poppins',sans-serif;font-size:13px;">
+        Logout
+      </button>
+    </div>
+  </nav>
+
+  <div style="display:flex;min-height:calc(100vh - 60px);">
+
+    <!-- SIDEBAR -->
+    <div style="width:220px;background:#111;border-right:1px solid #222;padding:25px 0;position:sticky;top:60px;height:calc(100vh - 60px);">
+      <div style="padding:0 20px;">
+        <p style="color:#555;font-size:11px;letter-spacing:2px;margin-bottom:15px;">MAIN MENU</p>
+        <div class="admin-menu-item active-menu" onclick="showSection('dashboard')" id="menu-dashboard">📊 Dashboard</div>
+        <div class="admin-menu-item" onclick="showSection('users')"         id="menu-users">👥 Users</div>
+        <div class="admin-menu-item" onclick="showSection('trainers')"      id="menu-trainers">🏋️ Trainers</div>
+        <div class="admin-menu-item" onclick="showSection('clients')"       id="menu-clients">🧑 Clients</div>
+        <div class="admin-menu-item" onclick="showSection('sessions')"      id="menu-sessions">📅 Sessions</div>
+        <div class="admin-menu-item" onclick="showSection('subscriptions')" id="menu-subscriptions">💳 Subscriptions</div>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div style="flex:1;padding:30px;background:#0a0a0a;overflow-y:auto;">
+
+      <!-- ==================== DASHBOARD ==================== -->
+      <div id="section-dashboard">
+        <div style="margin-bottom:30px;">
+          <h1 style="font-size:28px;font-weight:700;">Dashboard Overview 📊</h1>
+          <p style="color:#888;font-size:14px;">Welcome to ForgeFit Admin Panel</p>
+        </div>
+
+        <!-- STATS - CLICKABLE -->
+        <div class="stats-grid" style="margin-bottom:40px;">
+          <div class="stat-card" onclick="showSection('users')" style="cursor:pointer;">
+            <div class="stat-icon">👥</div>
+            <div class="stat-info">
+              <h3>Total Users</h3>
+              <p class="stat-number" id="stat-total-users">0</p>
+            </div>
+          </div>
+          <div class="stat-card" onclick="showSection('trainers')" style="cursor:pointer;">
+            <div class="stat-icon">🏋️</div>
+            <div class="stat-info">
+              <h3>Trainers</h3>
+              <p class="stat-number" id="stat-trainers">0</p>
+            </div>
+          </div>
+          <div class="stat-card" onclick="showSection('clients')" style="cursor:pointer;">
+            <div class="stat-icon">🧑</div>
+            <div class="stat-info">
+              <h3>Clients</h3>
+              <p class="stat-number" id="stat-clients">0</p>
+            </div>
+          </div>
+          <div class="stat-card" onclick="showSection('sessions')" style="cursor:pointer;">
+            <div class="stat-icon">📅</div>
+            <div class="stat-info">
+              <h3>Sessions</h3>
+              <p class="stat-number" id="stat-sessions">0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHARTS -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:25px;margin-bottom:40px;">
+          <div style="background:#1a1a1a;border:1px solid #222;border-radius:15px;padding:25px;">
+            <h3 style="margin-bottom:20px;font-size:16px;">Users Overview</h3>
+            <canvas id="usersChart"></canvas>
+          </div>
+          <div style="background:#1a1a1a;border:1px solid #222;border-radius:15px;padding:25px;">
+            <h3 style="margin-bottom:20px;font-size:16px;">Sessions Status</h3>
+            <canvas id="sessionsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- RECENT REGISTRATIONS -->
+        <h2 class="section-title">Recent Registrations</h2>
+        <table class="clients-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>ID</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody id="recent-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- ==================== USERS ==================== -->
+      <div id="section-users" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;">
+          <div>
+            <h1 style="font-size:28px;font-weight:700;">All Users 👥</h1>
+            <p style="color:#888;font-size:14px;">All registered clients and trainers</p>
+          </div>
+          <input type="text" id="user-search" placeholder="🔍 Search users..."
+            oninput="searchUsers()"
+            style="padding:10px 20px;background:#1a1a1a;border:1px solid #333;border-radius:10px;color:#fff;font-family:'Poppins',sans-serif;font-size:13px;width:250px;"/>
+        </div>
+        <table class="clients-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Unique ID</th>
+              <th>Details</th>
+              <th>Joined</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- ==================== TRAINERS ==================== -->
+      <div id="section-trainers" style="display:none;">
+        <div style="margin-bottom:25px;">
+          <h1 style="font-size:28px;font-weight:700;">All Trainers 🏋️</h1>
+          <p style="color:#888;font-size:14px;">Click on any trainer to see full profile</p>
+        </div>
+        <div id="trainers-grid" class="quick-grid"></div>
+      </div>
+
+      <!-- ==================== CLIENTS ==================== -->
+      <div id="section-clients" style="display:none;">
+        <div style="margin-bottom:25px;">
+          <h1 style="font-size:28px;font-weight:700;">All Clients 🧑</h1>
+          <p style="color:#888;font-size:14px;">Click on any client to see full profile</p>
+        </div>
+        <div id="clients-cards-grid" class="quick-grid"></div>
+      </div>
+
+      <!-- ==================== SESSIONS ==================== -->
+      <div id="section-sessions" style="display:none;">
+        <div style="margin-bottom:25px;">
+          <h1 style="font-size:28px;font-weight:700;">All Sessions 📅</h1>
+          <p style="color:#888;font-size:14px;">View all booked sessions</p>
+        </div>
+        <table class="clients-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Type</th>
+              <th>Duration</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="sessions-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- ==================== SUBSCRIPTIONS ==================== -->
+      <div id="section-subscriptions" style="display:none;">
+        <div style="margin-bottom:25px;">
+          <h1 style="font-size:28px;font-weight:700;">Subscriptions 💳</h1>
+          <p style="color:#888;font-size:14px;">Manage client subscriptions</p>
+        </div>
+        <table class="clients-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Email</th>
+              <th>Plan</th>
+              <th>Trial End</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="subscriptions-tbody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== DETAIL MODAL ==================== -->
+  <div id="detail-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:#1a1a1a;border:1px solid #333;border-radius:20px;padding:40px;max-width:600px;width:90%;max-height:85vh;overflow-y:auto;position:relative;">
+      <button onclick="closeModal()"
+        style="position:absolute;top:15px;right:15px;background:#333;color:#fff;border:none;width:35px;height:35px;border-radius:50%;cursor:pointer;font-size:18px;">
+        ✕
+      </button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    var API      = 'http://localhost:5000/api';
+    var allUsers = [];
+
+    // Check admin auth
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (!user || user.role !== 'admin') {
+      window.location.href = '../admin-login.html';
+    }
+    document.getElementById('admin-name').textContent = '👤 ' + (user.name || 'Admin');
+
+    // Show section
+    function showSection(name) {
+      document.querySelectorAll('[id^="section-"]').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.admin-menu-item').forEach(el => el.classList.remove('active-menu'));
+      document.getElementById('section-' + name).style.display = 'block';
+      document.getElementById('menu-' + name).classList.add('active-menu');
+
+      if (name === 'users')         loadUsers();
+      if (name === 'trainers')      loadTrainers();
+      if (name === 'clients')       loadClients();
+      if (name === 'sessions')      loadSessions();
+      if (name === 'subscriptions') loadSubscriptions();
+    }
+
+    // Load dashboard
+    async function loadDashboard() {
+      try {
+        const res   = await fetch(`${API}/admin/users`);
+        const users = await res.json();
+        allUsers    = users;
+
+        const trainers = users.filter(u => u.role === 'trainer');
+        const clients  = users.filter(u => u.role === 'client');
+
+        document.getElementById('stat-total-users').textContent = users.length;
+        document.getElementById('stat-trainers').textContent    = trainers.length;
+        document.getElementById('stat-clients').textContent     = clients.length;
+
+        // Recent users - latest 5
+        const recent = [...users].reverse().slice(0, 5);
+        let html = '';
+        recent.forEach(u => {
+          const date       = new Date(u.created_at).toLocaleDateString();
+          const roleColor  = u.role === 'trainer' ? '#3b82f6' :
+                             u.role === 'admin'   ? '#f59e0b' : '#10b981';
+          html += `
+            <tr onclick="showDetail(${u.id})" style="cursor:pointer;">
+              <td><strong>${u.name}</strong></td>
+              <td>${u.email}</td>
+              <td><span style="color:${roleColor};font-weight:600;">${u.role}</span></td>
+              <td style="color:#ff6b35;">${u.unique_id || '--'}</td>
+              <td>${date}</td>
+            </tr>`;
+        });
+        document.getElementById('recent-tbody').innerHTML =
+          html || '<tr><td colspan="5" style="text-align:center;color:#888;">No users yet</td></tr>';
+
+        // Users pie chart
+        if (window.usersChartInst) window.usersChartInst.destroy();
+        window.usersChartInst = new Chart(document.getElementById('usersChart'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Clients', 'Trainers'],
+            datasets: [{
+              data: [clients.length, trainers.length],
+              backgroundColor: ['#10b981', '#3b82f6'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: '#ccc' } } }
+          }
+        });
+
+        // Sessions bar chart
+        const sesRes   = await fetch(`${API}/admin/sessions`);
+        const sessions = await sesRes.json();
+        document.getElementById('stat-sessions').textContent = sessions.length;
+
+        const scheduled = sessions.filter(s => s.status === 'scheduled').length;
+        const completed = sessions.filter(s => s.status === 'completed').length;
+        const cancelled = sessions.filter(s => s.status === 'cancelled').length;
+
+        if (window.sessChartInst) window.sessChartInst.destroy();
+        window.sessChartInst = new Chart(document.getElementById('sessionsChart'), {
+          type: 'bar',
+          data: {
+            labels: ['Scheduled', 'Completed', 'Cancelled'],
+            datasets: [{
+              data: [scheduled, completed, cancelled],
+              backgroundColor: ['#ff6b35', '#10b981', '#ff3333'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#888' }, grid: { color: '#222' } },
+              y: { ticks: { color: '#888' }, grid: { color: '#222' }, beginAtZero: true }
+            }
+          }
+        });
+
+      } catch (err) { console.error('Dashboard error:', err); }
+    }
+
+    // Load ALL users
+    async function loadUsers() {
+      try {
+        const res = await fetch(`${API}/admin/users`);
+        allUsers  = await res.json();
+        renderUsers(allUsers);
+      } catch (err) { console.error(err); }
+    }
+
+    function renderUsers(users) {
+      const roleColor = { trainer: '#3b82f6', client: '#10b981', admin: '#f59e0b' };
+      let html = '';
+      users.forEach((u, i) => {
+        const date  = new Date(u.created_at).toLocaleDateString();
+        const color = roleColor[u.role] || '#fff';
+        let details = '';
+        if (u.role === 'client') {
+          details = `Age: ${u.age || '--'} | Weight: ${u.weight || '--'}kg | Goal: ${u.fitness_goal || '--'}`;
+        } else if (u.role === 'trainer') {
+          details = `${u.trainer_specialty || 'General'} | ${u.trainer_experience || 0} yrs exp`;
+        }
+        html += `
+          <tr onclick="showDetail(${u.id})" style="cursor:pointer;">
+            <td>${i + 1}</td>
+            <td><strong>${u.name}</strong></td>
+            <td>${u.email}</td>
+            <td><span style="color:${color};font-weight:600;">${u.role}</span></td>
+            <td style="color:#ff6b35;font-weight:600;">${u.unique_id || '--'}</td>
+            <td style="color:#888;font-size:12px;">${details}</td>
+            <td>${date}</td>
+            <td>
+              <button onclick="event.stopPropagation();deleteUser(${u.id},'${u.name}')"
+                style="background:#ff3333;color:white;border:none;padding:5px 12px;border-radius:15px;cursor:pointer;font-size:12px;">
+                🗑️
+              </button>
+            </td>
+          </tr>`;
+      });
+      document.getElementById('users-tbody').innerHTML =
+        html || '<tr><td colspan="8" style="text-align:center;color:#888;">No users yet</td></tr>';
+    }
+
+    function searchUsers() {
+      const q = document.getElementById('user-search').value.toLowerCase();
+      renderUsers(allUsers.filter(u =>
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.role.toLowerCase().includes(q)
+      ));
+    }
+
+    // Load clients as cards
+    async function loadClients() {
+      try {
+        const res     = await fetch(`${API}/admin/users`);
+        const users   = await res.json();
+        const clients = users.filter(u => u.role === 'client');
+
+        const goalNames = {
+          weightloss: '⬇️ Weight Loss',
+          musclegain: '💪 Muscle Gain',
+          maintain:   '⚖️ Maintain',
+          endurance:  '🏃 Endurance'
+        };
+
+        const planNames = {
+          monthly:    '📅 Monthly ₹500',
+          halfyearly: '📆 6 Months ₹1500',
+          yearly:     '🏆 Yearly ₹2500'
+        };
+
+        let html = '';
+        clients.forEach(c => {
+          const today    = new Date();
+          const trialEnd = c.trial_end ? new Date(c.trial_end) : null;
+          const daysLeft = trialEnd ? Math.ceil((trialEnd - today) / (1000 * 60 * 60 * 24)) : 0;
+          const isExpired = trialEnd && !c.is_subscribed && today > trialEnd;
+
+          const subStatus = c.is_subscribed
+            ? '<span style="color:#10b981;font-weight:700;">✅ Subscribed</span>'
+            : isExpired
+            ? '<span style="color:#ff3333;font-weight:700;">❌ Trial Expired</span>'
+            : `<span style="color:#ff6b35;font-weight:700;">🎁 Free Trial (${daysLeft} days left)</span>`;
+
+          html += `
+            <div class="quick-card" onclick="showDetail(${c.id})" style="cursor:pointer;text-align:left;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:15px;">
+                <div style="font-size:35px;">👤</div>
+                <span style="color:#ff6b35;font-size:12px;font-weight:700;">${c.unique_id || 'No ID'}</span>
+              </div>
+              <h3 style="margin-bottom:5px;">${c.name}</h3>
+              <p style="color:#888;font-size:12px;margin-bottom:10px;">${c.email}</p>
+              <div style="background:#111;border-radius:10px;padding:12px;margin-bottom:12px;">
+                <p style="color:#ccc;font-size:12px;margin:3px 0;">🎯 Goal: <strong>${goalNames[c.fitness_goal] || 'Not set'}</strong></p>
+                <p style="color:#ccc;font-size:12px;margin:3px 0;">⚖️ Weight: <strong>${c.weight || '--'} kg</strong></p>
+                <p style="color:#ccc;font-size:12px;margin:3px 0;">📏 Height: <strong>${c.height || '--'} cm</strong></p>
+                <p style="color:#ccc;font-size:12px;margin:3px 0;">🎂 Age: <strong>${c.age || '--'} years</strong></p>
+                <p style="color:#ccc;font-size:12px;margin:3px 0;">💳 Plan: <strong>${planNames[c.subscription_plan] || 'Not selected'}</strong></p>
+              </div>
+              <div style="margin-bottom:12px;">${subStatus}</div>
+              <div style="display:flex;gap:8px;">
+                <button onclick="event.stopPropagation();activateSubscription(${c.id},'${c.name}')"
+                  style="flex:1;background:#10b981;color:white;border:none;padding:7px;border-radius:15px;cursor:pointer;font-size:11px;font-family:'Poppins',sans-serif;">
+                  ✅ Activate
+                </button>
+                <button onclick="event.stopPropagation();deleteUser(${c.id},'${c.name}')"
+                  style="flex:1;background:#ff3333;color:white;border:none;padding:7px;border-radius:15px;cursor:pointer;font-size:11px;font-family:'Poppins',sans-serif;">
+                  🗑️ Delete
+                </button>
+              </div>
+            </div>`;
+        });
+
+        document.getElementById('clients-cards-grid').innerHTML =
+          html || '<p style="color:#888;">No clients registered yet.</p>';
+
+      } catch (err) { console.error(err); }
+    }
+
+    // Load trainers as cards
+    async function loadTrainers() {
+      try {
+        const res      = await fetch(`${API}/trainer/all-trainers`);
+        const trainers = await res.json();
+
+        const icons = {
+          'Strength & Conditioning': '💪',
+          'Cardio & Weight Loss':    '🏃',
+          'Yoga & Flexibility':      '🧘',
+          'Nutrition & Diet':        '🥗',
+          'Bodybuilding':            '🏋️',
+          'CrossFit':                '⚡',
+          'Sports Performance':      '🏅'
+        };
+
+        let html = '';
+        trainers.forEach(t => {
+          const icon = icons[t.trainer_specialty] || '🏋️';
+          html += `
+            <div class="quick-card" onclick="showDetail(${t.id})" style="cursor:pointer;text-align:left;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:15px;">
+                <div style="font-size:35px;">${icon}</div>
+                <span style="color:#3b82f6;font-size:12px;font-weight:700;">${t.unique_id || 'No ID'}</span>
+              </div>
+              <h3 style="margin-bottom:5px;">${t.name}</h3>
+              <p style="color:#888;font-size:12px;margin-bottom:10px;">${t.email}</p>
+              <div style="background:#111;border-radius:10px;padding:12px;margin-bottom:12px;">
+                <p style="color:#ccc;font-size:12px;margin:3px 0;">🎯 Specialty: <strong>${t.trainer_specialty || 'General'}</strong></p>
+                <p style="color:#ccc;font-size:12px;margin:3px 0;">⭐ Experience: <strong>${t.trainer_experience || 0} years</strong></p>
+                <p style="color:#ccc;font-size:12px;margin:3px 0;">📜 Certifications: <strong>${t.trainer_certifications || 'Not mentioned'}</strong></p>
+              </div>
+              <button onclick="event.stopPropagation();deleteUser(${t.id},'${t.name}')"
+                style="width:100%;background:#ff3333;color:white;border:none;padding:8px;border-radius:15px;cursor:pointer;font-size:12px;font-family:'Poppins',sans-serif;">
+                🗑️ Delete Trainer
+              </button>
+            </div>`;
+        });
+
+        document.getElementById('trainers-grid').innerHTML =
+          html || '<p style="color:#888;">No trainers registered yet.</p>';
+
+      } catch (err) { console.error(err); }
+    }
+
+    // Load sessions
+    async function loadSessions() {
+      try {
+        const res      = await fetch(`${API}/admin/sessions`);
+        const sessions = await res.json();
+
+        let html = '';
+        sessions.forEach(s => {
+          const statusColor = s.status === 'completed' ? '#10b981' :
+                              s.status === 'cancelled'  ? '#ff3333' : '#ff6b35';
+          html += `
+            <tr>
+              <td><strong>${s.client_name || 'Unknown'}</strong></td>
+              <td>${s.session_date}</td>
+              <td>${s.session_time || '--'}</td>
+              <td>${s.session_type}</td>
+              <td>${s.duration_mins} mins</td>
+              <td><span style="color:${statusColor};font-weight:600;">${s.status}</span></td>
+            </tr>`;
+        });
+        document.getElementById('sessions-tbody').innerHTML =
+          html || '<tr><td colspan="6" style="text-align:center;color:#888;">No sessions yet</td></tr>';
+
+      } catch (err) { console.error(err); }
+    }
+
+    // Load subscriptions
+    async function loadSubscriptions() {
+      try {
+        const res     = await fetch(`${API}/admin/users`);
+        const users   = await res.json();
+        const clients = users.filter(u => u.role === 'client');
+
+        const planNames = {
+          monthly:    '📅 Monthly - ₹500',
+          halfyearly: '📆 6 Months - ₹1500',
+          yearly:     '🏆 Yearly - ₹2500'
+        };
+
+        let html = '';
+        clients.forEach(c => {
+          const today    = new Date();
+          const trialEnd = c.trial_end ? new Date(c.trial_end) : null;
+          const daysLeft = trialEnd ? Math.ceil((trialEnd - today) / (1000 * 60 * 60 * 24)) : 0;
+          const isExpired = trialEnd && !c.is_subscribed && today > trialEnd;
+          const trialStr  = trialEnd ? trialEnd.toLocaleDateString() : '--';
+
+          const statusHtml = c.is_subscribed
+            ? '<span style="color:#10b981;font-weight:600;">✅ Active</span>'
+            : isExpired
+            ? '<span style="color:#ff3333;font-weight:600;">❌ Expired</span>'
+            : `<span style="color:#ff6b35;font-weight:600;">🎁 Free Trial (${daysLeft} days left)</span>`;
+
+          html += `
+            <tr>
+              <td><strong>${c.name}</strong></td>
+              <td>${c.email}</td>
+              <td>${planNames[c.subscription_plan] || 'Not selected'}</td>
+              <td>${trialStr}</td>
+              <td>${statusHtml}</td>
+              <td>
+                <button onclick="activateSubscription(${c.id},'${c.name}')"
+                  style="background:#10b981;color:white;border:none;padding:5px 12px;border-radius:15px;cursor:pointer;font-size:12px;">
+                  ✅ Activate
+                </button>
+              </td>
+            </tr>`;
+        });
+        document.getElementById('subscriptions-tbody').innerHTML =
+          html || '<tr><td colspan="6" style="text-align:center;color:#888;">No clients yet</td></tr>';
+
+      } catch (err) { console.error(err); }
+    }
+
+    // Show detail modal when clicking client or trainer
+    async function showDetail(userId) {
+      document.getElementById('detail-modal').style.display = 'flex';
+      document.getElementById('modal-content').innerHTML =
+        '<p style="color:#888;text-align:center;padding:40px;">Loading...</p>';
+
+      try {
+        const res   = await fetch(`${API}/admin/users`);
+        const users = await res.json();
+        const u     = users.find(x => x.id === userId);
+        if (!u) return;
+
+        const goalNames = {
+          weightloss: '⬇️ Weight Loss',
+          musclegain: '💪 Muscle Gain',
+          maintain:   '⚖️ Maintain Weight',
+          endurance:  '🏃 Endurance'
+        };
+
+        const planNames = {
+          monthly:    '📅 Monthly ₹500',
+          halfyearly: '📆 6 Months ₹1500',
+          yearly:     '🏆 Yearly ₹2500'
+        };
+
+        const today    = new Date();
+        const trialEnd = u.trial_end ? new Date(u.trial_end) : null;
+        const daysLeft = trialEnd ? Math.ceil((trialEnd - today) / (1000 * 60 * 60 * 24)) : 0;
+
+        let content = '';
+
+        if (u.role === 'client') {
+          const isExpired = trialEnd && !u.is_subscribed && today > trialEnd;
+          const subStatus = u.is_subscribed    ? '✅ Active Subscription' :
+                            isExpired          ? '❌ Trial Expired' :
+                            `🎁 Free Trial (${daysLeft} days left)`;
+
+          content = `
+            <div style="text-align:center;margin-bottom:25px;">
+              <div style="font-size:60px;">👤</div>
+              <h2 style="color:#ff6b35;margin:10px 0 5px;">${u.name}</h2>
+              <span style="background:rgba(16,185,129,0.2);color:#10b981;padding:4px 15px;border-radius:20px;font-size:13px;">CLIENT</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:15px;">
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">CLIENT ID</p>
+                <p style="color:#ff6b35;font-weight:700;font-size:16px;">${u.unique_id || '--'}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">EMAIL</p>
+                <p style="color:#fff;font-size:13px;">${u.email}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">AGE</p>
+                <p style="color:#fff;font-weight:700;font-size:18px;">${u.age || 'Not set'}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">WEIGHT</p>
+                <p style="color:#fff;font-weight:700;font-size:18px;">${u.weight || '--'} kg</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">HEIGHT</p>
+                <p style="color:#fff;font-weight:700;font-size:18px;">${u.height || '--'} cm</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">FITNESS GOAL</p>
+                <p style="color:#fff;font-weight:700;">${goalNames[u.fitness_goal] || 'Not set'}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">PLAN</p>
+                <p style="color:#fff;font-weight:700;">${planNames[u.subscription_plan] || 'Not selected'}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">TRIAL ENDS</p>
+                <p style="color:#fff;font-weight:700;">${trialEnd ? trialEnd.toLocaleDateString() : '--'}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">JOINED</p>
+                <p style="color:#fff;font-weight:700;">${new Date(u.created_at).toLocaleDateString()}</p>
+              </div>
+            </div>
+            <div style="background:#111;border-radius:12px;padding:15px;margin-bottom:20px;text-align:center;">
+              <p style="color:#888;font-size:11px;margin-bottom:5px;">SUBSCRIPTION STATUS</p>
+              <p style="font-size:16px;font-weight:700;">${subStatus}</p>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button onclick="activateSubscription(${u.id},'${u.name}');closeModal();"
+                style="flex:1;background:#10b981;color:white;border:none;padding:12px;border-radius:20px;cursor:pointer;font-size:14px;font-family:'Poppins',sans-serif;font-weight:600;">
+                ✅ Activate Subscription
+              </button>
+              <button onclick="deleteUser(${u.id},'${u.name}');closeModal();"
+                style="flex:1;background:#ff3333;color:white;border:none;padding:12px;border-radius:20px;cursor:pointer;font-size:14px;font-family:'Poppins',sans-serif;font-weight:600;">
+                🗑️ Delete Client
+              </button>
+            </div>`;
+
+        } else if (u.role === 'trainer') {
+          content = `
+            <div style="text-align:center;margin-bottom:25px;">
+              <div style="font-size:60px;">🏋️</div>
+              <h2 style="color:#3b82f6;margin:10px 0 5px;">${u.name}</h2>
+              <span style="background:rgba(59,130,246,0.2);color:#3b82f6;padding:4px 15px;border-radius:20px;font-size:13px;">TRAINER</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:15px;">
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">TRAINER ID</p>
+                <p style="color:#3b82f6;font-weight:700;font-size:16px;">${u.unique_id || '--'}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">EMAIL</p>
+                <p style="color:#fff;font-size:13px;">${u.email}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">SPECIALTY</p>
+                <p style="color:#fff;font-weight:700;">${u.trainer_specialty || 'General'}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">EXPERIENCE</p>
+                <p style="color:#fff;font-weight:700;font-size:18px;">${u.trainer_experience || 0} years</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;grid-column:1/-1;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">CERTIFICATIONS</p>
+                <p style="color:#fff;font-weight:700;">${u.trainer_certifications || 'Not mentioned'}</p>
+              </div>
+              <div style="background:#111;border-radius:12px;padding:15px;">
+                <p style="color:#888;font-size:11px;margin-bottom:5px;">JOINED</p>
+                <p style="color:#fff;font-weight:700;">${new Date(u.created_at).toLocaleDateString()}</p>
+              </div>
+            </div>
+            <button onclick="deleteUser(${u.id},'${u.name}');closeModal();"
+              style="width:100%;background:#ff3333;color:white;border:none;padding:12px;border-radius:20px;cursor:pointer;font-size:14px;font-family:'Poppins',sans-serif;font-weight:600;">
+              🗑️ Delete Trainer
+            </button>`;
+        }
+
+        document.getElementById('modal-content').innerHTML = content;
+
+      } catch (err) { console.error(err); }
+    }
+
+    function closeModal() {
+      document.getElementById('detail-modal').style.display = 'none';
+    }
+
+    // Close modal when clicking outside
+    document.getElementById('detail-modal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    // Delete user
+    async function deleteUser(id, name) {
+      if (!confirm(`Are you sure you want to delete ${name}?`)) return;
+      try {
+        const res  = await fetch(`${API}/admin/users/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (res.ok) {
+          alert('✅ ' + name + ' deleted!');
+          loadDashboard();
+        } else {
+          alert('❌ ' + data.message);
+        }
+      } catch (err) { alert('❌ Cannot connect to server!'); }
+    }
+
+    // Activate subscription manually
+    async function activateSubscription(userId, name) {
+      if (!confirm(`Manually activate subscription for ${name}?`)) return;
+      try {
+        const res = await fetch(`${API}/auth/subscribe`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            user_id:    userId,
+            plan:       'monthly',
+            payment_id: 'ADMIN_MANUAL'
+          })
+        });
+        if (res.ok) {
+          alert('✅ Subscription activated for ' + name + '!');
+          loadClients();
+          loadSubscriptions();
+        }
+      } catch (err) { alert('❌ Cannot connect to server!'); }
+    }
+
+    // Logout admin
+    function logoutAdmin() {
+      localStorage.clear();
+      window.location.href = '../admin-login.html';
+    }
+
+    // Start
+    loadDashboard();
+  </script>
+</body>
+</html>

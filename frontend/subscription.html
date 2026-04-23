@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Subscribe - ForgeFit</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="index.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><button onclick="logoutSub()" class="btn-login" style="cursor:pointer;border:none;background:transparent;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section style="min-height:90vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0a0a0a,#1a1a2e);padding:40px 20px;">
+    <div style="max-width:800px;width:100%;text-align:center;">
+
+      <h1 style="font-size:42px;font-weight:900;margin-bottom:15px;">
+        Choose Your <span style="color:#ff6b35;">Plan</span>
+      </h1>
+      <p style="color:#888;margin-bottom:40px;font-size:16px;">
+        Your free trial has ended. Subscribe to continue your fitness journey!
+      </p>
+
+      <div id="error-msg"   class="error-msg"   style="display:none;max-width:400px;margin:0 auto 20px;"></div>
+      <div id="success-msg" class="success-msg" style="display:none;max-width:400px;margin:0 auto 20px;"></div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:25px;margin-bottom:40px;">
+
+        <!-- Monthly -->
+        <div class="plan-card" id="sub-monthly" onclick="selectSubPlan('monthly')"
+          style="background:#1a1a1a;border:1px solid #333;border-radius:15px;padding:30px;cursor:pointer;transition:all 0.3s;">
+          <h3 style="margin-bottom:10px;">📅 Monthly</h3>
+          <h2 style="color:#ff6b35;font-size:36px;margin-bottom:5px;">₹500</h2>
+          <p style="color:#888;font-size:13px;margin-bottom:20px;">per month</p>
+          <ul style="list-style:none;text-align:left;color:#ccc;font-size:13px;">
+            <li style="padding:5px 0;">✅ Full access</li>
+            <li style="padding:5px 0;">✅ All features</li>
+            <li style="padding:5px 0;">✅ Cancel anytime</li>
+          </ul>
+        </div>
+
+        <!-- 6 Months -->
+        <div class="plan-card selected-plan" id="sub-halfyearly" onclick="selectSubPlan('halfyearly')"
+          style="background:#1a1a1a;border:2px solid #ff6b35;border-radius:15px;padding:30px;cursor:pointer;transition:all 0.3s;transform:scale(1.05);">
+          <div style="background:#ff6b35;color:white;padding:4px 15px;border-radius:20px;font-size:12px;display:inline-block;margin-bottom:10px;">POPULAR</div>
+          <h3 style="margin-bottom:10px;">📆 6 Months</h3>
+          <h2 style="color:#ff6b35;font-size:36px;margin-bottom:5px;">₹1500</h2>
+          <p style="color:#888;font-size:13px;margin-bottom:20px;">Save ₹500!</p>
+          <ul style="list-style:none;text-align:left;color:#ccc;font-size:13px;">
+            <li style="padding:5px 0;">✅ Full access</li>
+            <li style="padding:5px 0;">✅ All features</li>
+            <li style="padding:5px 0;">✅ Priority support</li>
+          </ul>
+        </div>
+
+        <!-- Yearly -->
+        <div class="plan-card" id="sub-yearly" onclick="selectSubPlan('yearly')"
+          style="background:#1a1a1a;border:1px solid #333;border-radius:15px;padding:30px;cursor:pointer;transition:all 0.3s;">
+          <h3 style="margin-bottom:10px;">🏆 Yearly</h3>
+          <h2 style="color:#ff6b35;font-size:36px;margin-bottom:5px;">₹2500</h2>
+          <p style="color:#888;font-size:13px;margin-bottom:20px;">Save ₹1500!</p>
+          <ul style="list-style:none;text-align:left;color:#ccc;font-size:13px;">
+            <li style="padding:5px 0;">✅ Full access</li>
+            <li style="padding:5px 0;">✅ All features</li>
+            <li style="padding:5px 0;">✅ Best value!</li>
+          </ul>
+        </div>
+
+      </div>
+
+      <button onclick="payAndSubscribe()"
+        style="background:#ff6b35;color:white;border:none;padding:16px 60px;border-radius:30px;font-size:18px;font-weight:700;cursor:pointer;font-family:'Poppins',sans-serif;transition:all 0.3s;">
+        💳 Subscribe Now
+      </button>
+
+    </div>
+  </section>
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    const API       = 'http://localhost:5000/api';
+    let selectedSub = 'halfyearly';
+
+    const subDetails = {
+      monthly:    { price: 500,  display: '₹500/month' },
+      halfyearly: { price: 1500, display: '₹1500/6 months' },
+      yearly:     { price: 2500, display: '₹2500/year' }
+    };
+
+    function selectSubPlan(plan) {
+      selectedSub = plan;
+      document.querySelectorAll('[id^="sub-"]').forEach(el => {
+        el.style.border    = '1px solid #333';
+        el.style.transform = 'scale(1)';
+      });
+      const el = document.getElementById('sub-' + plan);
+      el.style.border    = '2px solid #ff6b35';
+      el.style.transform = 'scale(1.05)';
+    }
+
+    function payAndSubscribe() {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const plan = subDetails[selectedSub];
+
+      const options = {
+        key:         'rzp_test_SY79cs4u1C1GW9',
+        amount:      plan.price * 100,
+        currency:    'INR',
+        name:        'ForgeFit',
+        description: `${selectedSub} subscription`,
+        prefill: {
+          name:  user.name  || '',
+          email: user.email || ''
+        },
+        theme: { color: '#ff6b35' },
+        handler: async function(response) {
+          try {
+            const res = await fetch(`${API}/auth/subscribe`, {
+              method:  'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                user_id:    user.id,
+                plan:       selectedSub,
+                payment_id: response.razorpay_payment_id
+              })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+              // Update localStorage
+              user.is_subscribed      = 1;
+              user.subscription_plan  = selectedSub;
+              localStorage.setItem('user', JSON.stringify(user));
+
+              document.getElementById('success-msg').style.display = 'block';
+              document.getElementById('success-msg').textContent   =
+                '✅ Subscription activated! Redirecting...';
+
+              setTimeout(() => {
+                window.location.href = 'pages/dashboard-client.html';
+              }, 2000);
+            }
+          } catch (err) {
+            document.getElementById('error-msg').style.display = 'block';
+            document.getElementById('error-msg').textContent   = '❌ Error activating subscription!';
+          }
+        }
+      };
+
+      const rzp = new Razorpay(options);
+      rzp.open();
+    }
+
+    function logoutSub() {
+      localStorage.clear();
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>

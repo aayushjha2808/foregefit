@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Diet Plan - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-client.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-client.html">Dashboard</a></li>
+      <li><a href="workout.html">Workout</a></li>
+      <li><a href="progress.html">Progress</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;color:#ccc;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>My <span style="color:#ff6b35;">Diet Plan</span> 🥗</h1>
+      <p id="diet-goal-subtitle">Your personalized weekly nutrition program</p>
+    </div>
+
+    <!-- GOAL INFO BANNER -->
+    <div class="goal-diet-banner" id="goal-diet-banner" style="display:none;">
+      <span id="goal-diet-icon">🎯</span>
+      <div>
+        <h4 id="goal-diet-title">Your Goal</h4>
+        <p id="goal-diet-desc" style="color:#888;font-size:13px;"></p>
+      </div>
+    </div>
+
+    <!-- FOOD TYPE TOGGLE -->
+    <div class="food-toggle">
+      <button class="toggle-btn" onclick="setFoodType('veg')"    id="btn-veg">🥦 Vegetarian</button>
+      <button class="toggle-btn" onclick="setFoodType('semi')"   id="btn-semi">🥚 Semi-Veg</button>
+      <button class="toggle-btn" onclick="setFoodType('nonveg')" id="btn-nonveg">🍗 Non-Veg</button>
+    </div>
+
+    <!-- WEEKLY SCHEDULE -->
+    <h2 class="section-title">Weekly Schedule</h2>
+    <div class="week-grid">
+      <div class="day-card" onclick="showDietDay('mon')" id="diet-mon"><h4>MON</h4><p>Day 1</p></div>
+      <div class="day-card" onclick="showDietDay('tue')" id="diet-tue"><h4>TUE</h4><p>Day 2</p></div>
+      <div class="day-card" onclick="showDietDay('wed')" id="diet-wed"><h4>WED</h4><p>Day 3</p></div>
+      <div class="day-card" onclick="showDietDay('thu')" id="diet-thu"><h4>THU</h4><p>Day 4</p></div>
+      <div class="day-card" onclick="showDietDay('fri')" id="diet-fri"><h4>FRI</h4><p>Day 5</p></div>
+      <div class="day-card" onclick="showDietDay('sat')" id="diet-sat"><h4>SAT</h4><p>Day 6</p></div>
+      <div class="day-card" onclick="showDietDay('sun')" id="diet-sun"><h4>SUN</h4><p>Day 7</p></div>
+    </div>
+
+    <!-- DAY TITLE -->
+    <h2 class="section-title" id="day-title">Monday — Meal Plan</h2>
+
+    <!-- MACRO BAR -->
+    <div class="macro-bar">
+      <h3>📊 Daily Macro Overview — <span id="total-cal">1800</span> Calories</h3>
+      <div class="macro-item">
+        <div class="macro-label"><span>🥩 Protein</span><span id="protein-label">150g / 200g</span></div>
+        <div class="macro-track"><div class="macro-fill fill-protein" id="protein-bar" style="width:75%"></div></div>
+      </div>
+      <div class="macro-item">
+        <div class="macro-label"><span>🍚 Carbohydrates</span><span id="carbs-label">180g / 300g</span></div>
+        <div class="macro-track"><div class="macro-fill fill-carbs" id="carbs-bar" style="width:60%"></div></div>
+      </div>
+      <div class="macro-item">
+        <div class="macro-label"><span>🥑 Fats</span><span id="fat-label">40g / 100g</span></div>
+        <div class="macro-track"><div class="macro-fill fill-fat" id="fat-bar" style="width:40%"></div></div>
+      </div>
+    </div>
+
+    <!-- MEAL CARDS -->
+    <h2 class="section-title">Today's Meals</h2>
+    <div class="diet-grid" id="meal-container"></div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    checkAuth();
+
+    // =====================
+    // READ FROM PROFILE
+    // =====================
+    const currentUser   = JSON.parse(localStorage.getItem('user') || '{}');
+    const profileKey    = 'userProfile_' + currentUser.email;
+    const savedProfile  = JSON.parse(localStorage.getItem(profileKey) || '{}');
+    let currentFoodType = savedProfile.food || 'veg';
+    let currentDay = 'mon';
+
+    // Goal calories per day
+    const goalCalories = {
+      weightloss: { mon:1500, tue:1500, wed:1400, thu:1550, fri:1500, sat:1600, sun:1400 },
+      musclegain: { mon:2500, tue:2600, wed:2400, thu:2550, fri:2500, sat:2700, sun:2300 },
+      maintain:   { mon:1800, tue:1850, wed:1750, thu:1850, fri:1800, sat:2000, sun:1650 },
+      endurance:  { mon:2000, tue:2050, wed:1900, thu:2100, fri:2000, sat:2200, sun:1800 }
+    };
+
+    // Show goal banner
+    const goalBannerData = {
+      weightloss: { icon:'⬇️', title:'Weight Loss Plan',   desc:'Low calorie meals to help you burn fat and lose weight' },
+      musclegain: { icon:'💪', title:'Muscle Gain Plan',   desc:'High calorie high protein meals to build muscle' },
+      maintain:   { icon:'⚖️', title:'Maintain Weight',    desc:'Balanced meals to keep you fit and healthy' },
+      endurance:  { icon:'🏃', title:'Endurance Plan',     desc:'High carb meals to fuel your stamina and energy' }
+    };
+
+    if (savedProfile.goal && goalBannerData[savedProfile.goal]) {
+      const g = goalBannerData[savedProfile.goal];
+      document.getElementById('goal-diet-banner').style.display = 'flex';
+      document.getElementById('goal-diet-icon').textContent     = g.icon;
+      document.getElementById('goal-diet-title').textContent    = g.title;
+      document.getElementById('goal-diet-desc').textContent     = g.desc;
+    }
+
+    // =====================
+    // ALL MEAL DATA
+    // =====================
+    const mealData = {
+      veg: {
+        mon: {
+          protein:'120g / 180g', proteinPct:'67%',
+          carbs:'200g / 300g',   carbsPct:'67%',
+          fat:'45g / 80g',       fatPct:'56%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Oatmeal with banana',cal:200},{name:'Peanut Butter Toast',cal:180},{name:'Glass of Milk',cal:120}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Paneer Bhurji',cal:280},{name:'Brown Rice (1 cup)',cal:215},{name:'Mixed Salad',cal:80}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Dal Tadka',cal:220},{name:'Roti (2)',cal:200},{name:'Curd',cal:100}] },
+            snack:     { time:'4:00 PM', items:[{name:'Mixed Nuts (30g)',cal:180},{name:'Green Tea',cal:5}] }
+          }
+        },
+        tue: {
+          protein:'130g / 180g', proteinPct:'72%',
+          carbs:'210g / 300g',   carbsPct:'70%',
+          fat:'50g / 80g',       fatPct:'63%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Moong Dal Cheela (3)',cal:240},{name:'Mint Chutney',cal:30},{name:'Buttermilk',cal:60}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Chana Masala',cal:300},{name:'Jeera Rice',cal:220},{name:'Cucumber Salad',cal:40}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Palak Paneer',cal:260},{name:'Roti (2)',cal:200},{name:'Raita',cal:80}] },
+            snack:     { time:'4:00 PM', items:[{name:'Fruit Bowl',cal:150},{name:'Protein Bar',cal:180}] }
+          }
+        },
+        wed: {
+          protein:'110g / 180g', proteinPct:'61%',
+          carbs:'195g / 300g',   carbsPct:'65%',
+          fat:'42g / 80g',       fatPct:'53%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Poha with veggies',cal:220},{name:'Boiled Sprouts',cal:100},{name:'Orange Juice',cal:80}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Rajma Chawal',cal:380},{name:'Onion Salad',cal:40},{name:'Lassi',cal:120}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Mixed Veg Curry',cal:200},{name:'Roti (3)',cal:300},{name:'Curd',cal:100}] },
+            snack:     { time:'4:00 PM', items:[{name:'Roasted Chana',cal:120},{name:'Coconut Water',cal:45}] }
+          }
+        },
+        thu: {
+          protein:'135g / 180g', proteinPct:'75%',
+          carbs:'220g / 300g',   carbsPct:'73%',
+          fat:'48g / 80g',       fatPct:'60%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Idli (4) + Sambar',cal:280},{name:'Coconut Chutney',cal:80},{name:'Filter Coffee',cal:40}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Soya Chunks Curry',cal:320},{name:'Brown Rice',cal:215},{name:'Papad',cal:50}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Tofu Stir Fry',cal:240},{name:'Roti (2)',cal:200},{name:'Soup',cal:80}] },
+            snack:     { time:'4:00 PM', items:[{name:'Peanut Chikki',cal:160},{name:'Milk',cal:120}] }
+          }
+        },
+        fri: {
+          protein:'120g / 180g', proteinPct:'67%',
+          carbs:'200g / 300g',   carbsPct:'67%',
+          fat:'44g / 80g',       fatPct:'55%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Upma with veggies',cal:220},{name:'Banana',cal:90},{name:'Milk',cal:120}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Chole Bhature',cal:420},{name:'Onion Pickle',cal:30},{name:'Lassi',cal:120}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Mushroom Masala',cal:220},{name:'Roti (2)',cal:200},{name:'Raita',cal:80}] },
+            snack:     { time:'4:00 PM', items:[{name:'Apple',cal:80},{name:'Almond Butter Toast',cal:180}] }
+          }
+        },
+        sat: {
+          protein:'140g / 180g', proteinPct:'78%',
+          carbs:'240g / 300g',   carbsPct:'80%',
+          fat:'55g / 80g',       fatPct:'69%',
+          meals: {
+            breakfast: { time:'8:00 AM', items:[{name:'Masala Dosa',cal:300},{name:'Sambar',cal:100},{name:'Orange Juice',cal:80}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Paneer Tikka',cal:320},{name:'Naan (2)',cal:280},{name:'Green Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Veg Biryani',cal:400},{name:'Salan',cal:120},{name:'Raita',cal:80}] },
+            snack:     { time:'4:00 PM', items:[{name:'Protein Shake',cal:180},{name:'Dry Fruits',cal:150}] }
+          }
+        },
+        sun: {
+          protein:'100g / 180g', proteinPct:'56%',
+          carbs:'180g / 300g',   carbsPct:'60%',
+          fat:'40g / 80g',       fatPct:'50%',
+          meals: {
+            breakfast: { time:'9:00 AM', items:[{name:'Aloo Paratha (2)',cal:320},{name:'Curd',cal:100},{name:'Butter',cal:70}] },
+            lunch:     { time:'2:00 PM', items:[{name:'Dal Makhani',cal:280},{name:'Rice',cal:215},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Light Khichdi',cal:250},{name:'Papad',cal:50},{name:'Curd',cal:100}] },
+            snack:     { time:'4:00 PM', items:[{name:'Tea + Biscuits',cal:120},{name:'Fruit',cal:80}] }
+          }
+        }
+      },
+
+      semi: {
+        mon: {
+          protein:'150g / 200g', proteinPct:'75%',
+          carbs:'190g / 300g',   carbsPct:'63%',
+          fat:'48g / 80g',       fatPct:'60%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Oatmeal',cal:180},{name:'Boiled Eggs (2)',cal:140},{name:'Orange Juice',cal:80}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Egg Bhurji',cal:220},{name:'Brown Rice',cal:215},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Paneer Curry',cal:280},{name:'Roti (2)',cal:200},{name:'Curd',cal:100}] },
+            snack:     { time:'4:00 PM', items:[{name:'Egg White Omelette',cal:120},{name:'Green Tea',cal:5}] }
+          }
+        },
+        tue: {
+          protein:'160g / 200g', proteinPct:'80%',
+          carbs:'200g / 300g',   carbsPct:'67%',
+          fat:'52g / 80g',       fatPct:'65%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Egg Paratha (2)',cal:320},{name:'Curd',cal:100},{name:'Milk',cal:120}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Chana + Egg Salad',cal:300},{name:'Brown Rice',cal:215},{name:'Buttermilk',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Dal Tadka',cal:220},{name:'Roti (2)',cal:200},{name:'Raita',cal:80}] },
+            snack:     { time:'4:00 PM', items:[{name:'Boiled Eggs (2)',cal:140},{name:'Fruit',cal:80}] }
+          }
+        },
+        wed: {
+          protein:'145g / 200g', proteinPct:'73%',
+          carbs:'185g / 300g',   carbsPct:'62%',
+          fat:'46g / 80g',       fatPct:'58%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Scrambled Eggs (3)',cal:210},{name:'Toast (2)',cal:160},{name:'Banana',cal:90}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Rajma',cal:280},{name:'Rice',cal:215},{name:'Egg Salad',cal:140}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Palak Paneer',cal:260},{name:'Roti (2)',cal:200},{name:'Curd',cal:100}] },
+            snack:     { time:'4:00 PM', items:[{name:'Peanut Butter Toast',cal:180},{name:'Milk',cal:120}] }
+          }
+        },
+        thu: {
+          protein:'155g / 200g', proteinPct:'78%',
+          carbs:'195g / 300g',   carbsPct:'65%',
+          fat:'50g / 80g',       fatPct:'63%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Egg Dosa (2)',cal:280},{name:'Sambar',cal:100},{name:'Juice',cal:80}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Soya + Egg Curry',cal:320},{name:'Brown Rice',cal:215},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Mixed Veg Curry',cal:200},{name:'Roti (3)',cal:300},{name:'Curd',cal:80}] },
+            snack:     { time:'4:00 PM', items:[{name:'Boiled Egg (1)',cal:70},{name:'Nuts',cal:160}] }
+          }
+        },
+        fri: {
+          protein:'150g / 200g', proteinPct:'75%',
+          carbs:'190g / 300g',   carbsPct:'63%',
+          fat:'48g / 80g',       fatPct:'60%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Oats + Egg White',cal:220},{name:'Banana',cal:90},{name:'Coffee',cal:40}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Egg Fried Rice',cal:350},{name:'Raita',cal:80},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Mushroom + Egg Curry',cal:280},{name:'Roti (2)',cal:200},{name:'Soup',cal:80}] },
+            snack:     { time:'4:00 PM', items:[{name:'Protein Shake',cal:180},{name:'Apple',cal:80}] }
+          }
+        },
+        sat: {
+          protein:'165g / 200g', proteinPct:'83%',
+          carbs:'220g / 300g',   carbsPct:'73%',
+          fat:'55g / 80g',       fatPct:'69%',
+          meals: {
+            breakfast: { time:'8:00 AM', items:[{name:'Egg Bhurji Paratha',cal:380},{name:'Curd',cal:100},{name:'Juice',cal:80}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Paneer + Egg Wrap',cal:380},{name:'Salad',cal:60},{name:'Lassi',cal:120}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Egg Biryani',cal:420},{name:'Raita',cal:80},{name:'Salad',cal:60}] },
+            snack:     { time:'4:00 PM', items:[{name:'Boiled Eggs (2)',cal:140},{name:'Dry Fruits',cal:150}] }
+          }
+        },
+        sun: {
+          protein:'135g / 200g', proteinPct:'68%',
+          carbs:'180g / 300g',   carbsPct:'60%',
+          fat:'44g / 80g',       fatPct:'55%',
+          meals: {
+            breakfast: { time:'9:00 AM', items:[{name:'French Toast (3)',cal:300},{name:'Honey',cal:60},{name:'Milk',cal:120}] },
+            lunch:     { time:'2:00 PM', items:[{name:'Dal + Egg Curry',cal:300},{name:'Rice',cal:215},{name:'Papad',cal:50}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Light Khichdi',cal:250},{name:'Egg',cal:70},{name:'Curd',cal:100}] },
+            snack:     { time:'4:00 PM', items:[{name:'Tea + Eggs',cal:150},{name:'Fruit',cal:80}] }
+          }
+        }
+      },
+
+      nonveg: {
+        mon: {
+          protein:'180g / 200g', proteinPct:'90%',
+          carbs:'180g / 300g',   carbsPct:'60%',
+          fat:'55g / 80g',       fatPct:'69%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Oatmeal',cal:180},{name:'Boiled Eggs (3)',cal:210},{name:'Milk',cal:120}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Chicken Breast (200g)',cal:330},{name:'Brown Rice',cal:215},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Grilled Fish (150g)',cal:200},{name:'Roti (2)',cal:200},{name:'Dal',cal:150}] },
+            snack:     { time:'4:00 PM', items:[{name:'Protein Shake',cal:180},{name:'Boiled Egg',cal:70}] }
+          }
+        },
+        tue: {
+          protein:'185g / 200g', proteinPct:'93%',
+          carbs:'185g / 300g',   carbsPct:'62%',
+          fat:'58g / 80g',       fatPct:'73%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Egg Omelette (3 eggs)',cal:250},{name:'Brown Toast',cal:160},{name:'Juice',cal:80}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Mutton Curry (150g)',cal:380},{name:'Rice',cal:215},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Chicken Soup',cal:180},{name:'Roti (2)',cal:200},{name:'Curd',cal:100}] },
+            snack:     { time:'4:00 PM', items:[{name:'Chicken Sandwich',cal:280},{name:'Green Tea',cal:5}] }
+          }
+        },
+        wed: {
+          protein:'175g / 200g', proteinPct:'88%',
+          carbs:'175g / 300g',   carbsPct:'58%',
+          fat:'52g / 80g',       fatPct:'65%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Egg Paratha (2)',cal:320},{name:'Curd',cal:100},{name:'Banana',cal:90}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Fish Curry (200g)',cal:280},{name:'Brown Rice',cal:215},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Chicken Stir Fry',cal:280},{name:'Roti (2)',cal:200},{name:'Soup',cal:80}] },
+            snack:     { time:'4:00 PM', items:[{name:'Boiled Eggs (2)',cal:140},{name:'Nuts',cal:160}] }
+          }
+        },
+        thu: {
+          protein:'190g / 200g', proteinPct:'95%',
+          carbs:'190g / 300g',   carbsPct:'63%',
+          fat:'60g / 80g',       fatPct:'75%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Chicken Keema (100g)',cal:220},{name:'Eggs (2)',cal:140},{name:'Toast',cal:160}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Grilled Chicken (250g)',cal:415},{name:'Sweet Potato',cal:180},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Prawn Masala',cal:260},{name:'Rice',cal:215},{name:'Dal',cal:150}] },
+            snack:     { time:'4:00 PM', items:[{name:'Protein Shake',cal:180},{name:'Egg Whites',cal:70}] }
+          }
+        },
+        fri: {
+          protein:'180g / 200g', proteinPct:'90%',
+          carbs:'180g / 300g',   carbsPct:'60%',
+          fat:'55g / 80g',       fatPct:'69%',
+          meals: {
+            breakfast: { time:'7:00 AM', items:[{name:'Scrambled Eggs (3)',cal:210},{name:'Chicken Sausage',cal:180},{name:'Coffee',cal:40}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Chicken Biryani',cal:450},{name:'Raita',cal:80},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Baked Fish (200g)',cal:240},{name:'Roti (2)',cal:200},{name:'Soup',cal:80}] },
+            snack:     { time:'4:00 PM', items:[{name:'Boiled Eggs (2)',cal:140},{name:'Apple',cal:80}] }
+          }
+        },
+        sat: {
+          protein:'195g / 200g', proteinPct:'98%',
+          carbs:'210g / 300g',   carbsPct:'70%',
+          fat:'65g / 80g',       fatPct:'81%',
+          meals: {
+            breakfast: { time:'8:00 AM', items:[{name:'Egg Bhurji (4 eggs)',cal:280},{name:'Paratha (2)',cal:320},{name:'Juice',cal:80}] },
+            lunch:     { time:'1:00 PM', items:[{name:'Chicken Tikka (250g)',cal:380},{name:'Naan (2)',cal:280},{name:'Salad',cal:60}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Mutton Biryani',cal:480},{name:'Raita',cal:80},{name:'Salad',cal:60}] },
+            snack:     { time:'4:00 PM', items:[{name:'Protein Shake',cal:180},{name:'Chicken Wrap',cal:280}] }
+          }
+        },
+        sun: {
+          protein:'165g / 200g', proteinPct:'83%',
+          carbs:'175g / 300g',   carbsPct:'58%',
+          fat:'50g / 80g',       fatPct:'63%',
+          meals: {
+            breakfast: { time:'9:00 AM', items:[{name:'French Omelette (3 eggs)',cal:270},{name:'Toast',cal:160},{name:'Juice',cal:80}] },
+            lunch:     { time:'2:00 PM', items:[{name:'Fish Fry (200g)',cal:320},{name:'Rice',cal:215},{name:'Dal',cal:150}] },
+            dinner:    { time:'7:30 PM', items:[{name:'Light Chicken Soup',cal:180},{name:'Roti (2)',cal:200},{name:'Curd',cal:100}] },
+            snack:     { time:'4:00 PM', items:[{name:'Boiled Eggs (2)',cal:140},{name:'Fruit',cal:80}] }
+          }
+        }
+      }
+    };
+
+    // =====================
+    // RENDER FUNCTION
+    // =====================
+    function renderMeals() {
+      const data = mealData[currentFoodType][currentDay];
+
+      // Get calories from goal if set
+      const goalCal = savedProfile.goal && goalCalories[savedProfile.goal]
+        ? goalCalories[savedProfile.goal][currentDay]
+        : null;
+
+      // Update macros
+      document.getElementById('total-cal').textContent    = goalCal || 'Balanced';
+      document.getElementById('protein-label').textContent = data.protein;
+      document.getElementById('carbs-label').textContent   = data.carbs;
+      document.getElementById('fat-label').textContent     = data.fat;
+      document.getElementById('protein-bar').style.width   = data.proteinPct;
+      document.getElementById('carbs-bar').style.width     = data.carbsPct;
+      document.getElementById('fat-bar').style.width       = data.fatPct;
+
+      // Update day title
+      const dayNames  = {mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'};
+      const typeNames = {veg:'🥦 Vegetarian',semi:'🥚 Semi-Veg',nonveg:'🍗 Non-Veg'};
+      document.getElementById('day-title').textContent =
+        dayNames[currentDay] + ' — ' + typeNames[currentFoodType] + ' Meal Plan';
+
+      // Meal icons
+      const icons      = {breakfast:'🌅',lunch:'☀️',dinner:'🌙',snack:'🍎'};
+      const mealTitles = {breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner',snack:'Snack'};
+
+      // Build meal cards
+      let html = '';
+      for (const [type, meal] of Object.entries(data.meals)) {
+        const total = meal.items.reduce((sum, item) => sum + item.cal, 0);
+        const itemsHtml = meal.items.map(item =>
+          `<div class="food-item"><span>${item.name}</span><span class="food-cal">${item.cal} cal</span></div>`
+        ).join('');
+
+        html += `
+          <div class="diet-plan-card">
+            <h3>${icons[type]} ${mealTitles[type]}</h3>
+            <p class="meal-time">${meal.time}</p>
+            ${itemsHtml}
+            <div class="food-item" style="font-weight:700;color:#ff6b35;margin-top:8px;">
+              <span>Total</span><span>${total} cal</span>
+            </div>
+          </div>`;
+      }
+      document.getElementById('meal-container').innerHTML = html;
+    }
+
+    // =====================
+    // TOGGLE FOOD TYPE
+    // =====================
+    function setFoodType(type) {
+      currentFoodType = type;
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active-toggle'));
+      document.getElementById('btn-' + type).classList.add('active-toggle');
+      renderMeals();
+    }
+
+    // =====================
+    // SHOW DAY
+    // =====================
+    function showDietDay(day) {
+      currentDay = day;
+      document.querySelectorAll('.day-card').forEach(el => el.classList.remove('active-day'));
+      document.getElementById('diet-' + day).classList.add('active-day');
+      renderMeals();
+    }
+
+    // =====================
+    // AUTO LOAD ON START
+    // =====================
+
+    // Set correct toggle button active based on saved profile
+    document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active-toggle'));
+    if (currentFoodType === 'veg')    document.getElementById('btn-veg').classList.add('active-toggle');
+    if (currentFoodType === 'semi')   document.getElementById('btn-semi').classList.add('active-toggle');
+    if (currentFoodType === 'nonveg') document.getElementById('btn-nonveg').classList.add('active-toggle');
+
+    // Auto detect today and show
+    const days  = ['sun','mon','tue','wed','thu','fri','sat'];
+    const today = days[new Date().getDay()];
+    showDietDay(today);
+
+  </script>
+</body>
+</html>

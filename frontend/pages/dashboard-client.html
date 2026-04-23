@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">🏋️ ForgeFit</div>
+    <ul class="nav-links">
+      <li><a href="workout.html">Workout</a></li>
+      <li><a href="diet.html">Diet</a></li>
+      <li><a href="progress.html">Progress</a></li>
+      <li><a href="trainers.html">🏋️ Trainers</a></li>
+      <li><a href="booking.html">Book Session</a></li>
+      <li><a href="profile.html">👤 Profile</a></li>
+      <li><span id="welcome-msg" style="color:#ff6b35;font-weight:600;"></span></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+
+    <div class="dashboard-header">
+      <h1>Welcome Back, <span id="user-name">Champion</span>! 💪</h1>
+      <p id="goal-subtitle">Set your goal in Profile to get personalized plans!</p>
+    </div>
+    <!-- MY TRAINER BANNER -->
+    <div id="trainer-info-banner" style="display:none;background:#1a1a1a;border:1px solid #3b82f6;border-radius:15px;padding:20px 25px;margin-bottom:30px;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:15px;">
+        <div style="font-size:40px;">🏋️</div>
+        <div>
+          <p style="color:#888;font-size:13px;margin-bottom:3px;">Your Trainer</p>
+          <h3 id="dash-trainer-name" style="font-size:18px;margin-bottom:3px;">Loading...</h3>
+          <p id="dash-trainer-specialty" style="color:#888;font-size:13px;"></p>
+          <p id="dash-trainer-id" style="color:#3b82f6;font-size:12px;font-weight:600;"></p>
+        </div>
+      </div>
+      <a href="trainers.html" style="background:transparent;border:1px solid #3b82f6;color:#3b82f6;padding:10px 20px;border-radius:20px;text-decoration:none;font-size:13px;">
+        🔄 Change Trainer
+      </a>
+    </div>
+
+    <!-- NO TRAINER BANNER -->
+    <div id="no-trainer-dash" class="no-goal-banner" style="display:none;margin-bottom:30px;">
+      ⚠️ No trainer selected! <a href="trainers.html" style="color:#ff6b35;font-weight:700;">Find a Trainer →</a>
+    </div>
+
+    <!-- GOAL BANNER -->
+    <div class="goal-banner" id="goal-banner" style="display:none;">
+      <div class="goal-banner-left">
+        <div class="goal-icon" id="goal-icon">🎯</div>
+        <div>
+          <h3 id="goal-title">Your Goal</h3>
+          <p id="goal-desc">Loading...</p>
+        </div>
+      </div>
+      <div class="goal-banner-right">
+        <div class="goal-weight-info">
+          <div class="weight-box">
+            <p>Current</p>
+            <h3 id="current-weight-show">--</h3>
+            <span>kg</span>
+          </div>
+          <div class="weight-arrow" id="weight-arrow">→</div>
+          <div class="weight-box">
+            <p>Target</p>
+            <h3 id="target-weight-show">--</h3>
+            <span>kg</span>
+          </div>
+          <div class="weight-box">
+            <p>Remaining</p>
+            <h3 id="remaining-show">--</h3>
+            <span>kg</span>
+          </div>
+        </div>
+        <div style="margin-top:15px;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <span style="font-size:13px;color:#ccc;">Goal Progress</span>
+            <span style="font-size:13px;color:#ff6b35;font-weight:700;" id="goal-pct">0%</span>
+          </div>
+          <div style="height:8px;background:#222;border-radius:10px;">
+            <div id="goal-progress-bar" style="height:100%;background:#ff6b35;border-radius:10px;width:0%;transition:width 1s;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NO GOAL SET -->
+    <div id="no-goal-banner" class="no-goal-banner">
+      <p>⚠️ You haven't set your fitness goal yet!</p>
+      <a href="profile.html" class="btn-primary" style="margin-top:10px;display:inline-block;">Set My Goal Now →</a>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-info">
+          <h3>Daily Calories</h3>
+          <p class="stat-number" id="stat-calories">--</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-info">
+          <h3>My Goal</h3>
+          <p class="stat-number" id="stat-goal" style="font-size:16px;">Not Set</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⚖️</div>
+        <div class="stat-info">
+          <h3>Current Weight</h3>
+          <p class="stat-number" id="stat-weight">-- kg</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏆</div>
+        <div class="stat-info">
+          <h3>Target Weight</h3>
+          <p class="stat-number" id="stat-target">-- kg</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK ACCESS -->
+    <h2 class="section-title">Quick Access</h2>
+    <div class="quick-grid">
+      <div class="quick-card" onclick="window.location.href='workout.html'">
+        <div class="quick-icon">💪</div>
+        <h3>My Workouts</h3>
+        <p>View your personalized workout plans and exercises</p>
+        <span class="quick-link">View Plans →</span>
+      </div>
+      <div class="quick-card" onclick="window.location.href='diet.html'">
+        <div class="quick-icon">🥗</div>
+        <h3>My Diet Plan</h3>
+        <p id="diet-quick-desc">Check your meal plans and track daily nutrition</p>
+        <span class="quick-link">View Meals →</span>
+      </div>
+      <div class="quick-card" onclick="window.location.href='progress.html'">
+        <div class="quick-icon">📊</div>
+        <h3>My Progress</h3>
+        <p>Track your weight, measurements and fitness journey</p>
+        <span class="quick-link">View Progress →</span>
+      </div>
+      <div class="quick-card" onclick="window.location.href='booking.html'">
+        <div class="quick-icon">📅</div>
+        <h3>Book Session</h3>
+        <p>Schedule a personal training session with your trainer</p>
+        <span class="quick-link">Book Now →</span>
+      </div>
+      <div class="quick-card" onclick="window.location.href='trainers.html'">
+        <div class="quick-icon">🏋️</div>
+        <h3>Find Trainer</h3>
+        <p>Browse and select your personal fitness trainer</p>
+        <span class="quick-link">Find Now →</span>
+      </div>
+    </div>
+
+    <!-- TODAY'S WORKOUT -->
+    <h2 class="section-title">Today's Workout</h2>
+    <div class="today-workout">
+      <div class="workout-item">
+        <span class="exercise-name">💪 Bench Press</span>
+        <span class="exercise-detail">4 sets × 10 reps</span>
+        <span class="muscle-tag">Chest</span>
+      </div>
+      <div class="workout-item">
+        <span class="exercise-name">🏋️ Deadlift</span>
+        <span class="exercise-detail">3 sets × 8 reps</span>
+        <span class="muscle-tag">Back</span>
+      </div>
+      <div class="workout-item">
+        <span class="exercise-name">🦵 Squats</span>
+        <span class="exercise-detail">4 sets × 12 reps</span>
+        <span class="muscle-tag">Legs</span>
+      </div>
+      <div class="workout-item">
+        <span class="exercise-name">💪 Bicep Curls</span>
+        <span class="exercise-detail">3 sets × 15 reps</span>
+        <span class="muscle-tag">Arms</span>
+      </div>
+    </div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    const user = checkAuth();
+    if (user) {
+      document.getElementById('user-name').textContent = user.name;
+      document.getElementById('welcome-msg').textContent = user.name;
+    }
+
+    // Goal data
+    const goalData = {
+      weightloss: {
+        icon:     '⬇️',
+        title:    '⬇️ Weight Loss',
+        desc:     'Burning fat with low calorie diet and cardio focused training',
+        calories: 1500,
+        color:    '#3b82f6'
+      },
+      musclegain: {
+        icon:     '💪',
+        title:    '💪 Muscle Gain',
+        desc:     'Building muscle with high protein diet and strength training',
+        calories: 2500,
+        color:    '#ff6b35'
+      },
+      maintain: {
+        icon:     '⚖️',
+        title:    '⚖️ Maintain Weight',
+        desc:     'Staying fit with balanced diet and regular exercise',
+        calories: 1800,
+        color:    '#10b981'
+      },
+      endurance: {
+        icon:     '🏃',
+        title:    '🏃 Endurance',
+        desc:     'Improving stamina with high carb diet and cardio training',
+        calories: 2000,
+        color:    '#f59e0b'
+      }
+    };
+
+    // Load profile
+    const currentUser  = JSON.parse(localStorage.getItem('user') || '{}');
+    const profileKey   = 'userProfile_' + currentUser.email;
+    const profile      = JSON.parse(localStorage.getItem(profileKey) || '{}');
+    // Load my trainer info
+    async function loadMyTrainerInfo() {
+      try {
+        const res     = await fetch(`http://localhost:5000/api/trainer/my-trainer/${currentUser.id}`);
+        const trainer = await res.json();
+
+        if (trainer && trainer.id) {
+          // Trainer found - show trainer banner, hide no-trainer banner
+          document.getElementById('trainer-info-banner').style.display = 'flex';
+          document.getElementById('no-trainer-dash').style.display     = 'none';
+          document.getElementById('dash-trainer-name').textContent      = trainer.name;
+          document.getElementById('dash-trainer-specialty').textContent = trainer.trainer_specialty || 'General Fitness';
+          document.getElementById('dash-trainer-id').textContent        = 'ID: ' + trainer.unique_id;
+        } else {
+          // No trainer - hide trainer banner, show no-trainer banner
+          document.getElementById('trainer-info-banner').style.display = 'none';
+          document.getElementById('no-trainer-dash').style.display     = 'block';
+        }
+      } catch (err) {
+        document.getElementById('trainer-info-banner').style.display = 'none';
+        document.getElementById('no-trainer-dash').style.display     = 'block';
+        console.error(err);
+      }
+    }
+
+  loadMyTrainerInfo();
+
+    if (profile.goal) {
+      const g = goalData[profile.goal];
+
+      // Hide no-goal banner show goal banner
+      document.getElementById('no-goal-banner').style.display = 'none';
+      document.getElementById('goal-banner').style.display    = 'flex';
+
+      // Update goal banner
+      document.getElementById('goal-icon').textContent  = g.icon;
+      document.getElementById('goal-title').textContent = g.title;
+      document.getElementById('goal-desc').textContent  = g.desc;
+
+      // Weight info
+      const cw = parseFloat(profile.weight) || 0;
+      const tw = parseFloat(profile.target) || 0;
+
+      document.getElementById('current-weight-show').textContent = cw;
+      document.getElementById('target-weight-show').textContent  = tw;
+
+      const diff = Math.abs(cw - tw).toFixed(1);
+      document.getElementById('remaining-show').textContent = diff;
+
+      // Progress %
+      let pct = 0;
+      if (profile.goal === 'weightloss') {
+        const originalDiff = cw - tw;
+        pct = originalDiff <= 0 ? 100 : 5;
+      } else if (profile.goal === 'musclegain') {
+        const originalDiff = tw - cw;
+        pct = originalDiff <= 0 ? 100 : 5;
+      } else {
+        pct = 50;
+      }
+
+      document.getElementById('goal-pct').textContent              = pct + '%';
+      document.getElementById('goal-progress-bar').style.width     = pct + '%';
+      document.getElementById('goal-progress-bar').style.background = g.color;
+
+      // Stats
+      document.getElementById('stat-calories').textContent = g.calories;
+      document.getElementById('stat-goal').textContent     = g.title;
+      document.getElementById('stat-weight').textContent   = cw + ' kg';
+      document.getElementById('stat-target').textContent   = tw + ' kg';
+
+      // Goal subtitle
+      document.getElementById('goal-subtitle').textContent = `You are on a ${g.title} plan — Stay consistent! 🔥`;
+
+      // Diet quick desc
+      const foodNames = { veg:'🥦 Vegetarian', semi:'🥚 Semi-Veg', nonveg:'🍗 Non-Veg' };
+      document.getElementById('diet-quick-desc').textContent =
+        `${g.calories} cal ${foodNames[profile.food] || ''} meal plan personalized for you`;
+
+    } else {
+      // Stats default
+      document.getElementById('stat-calories').textContent = '--';
+      document.getElementById('stat-goal').textContent     = 'Not Set';
+      document.getElementById('stat-weight').textContent   = '-- kg';
+      document.getElementById('stat-target').textContent   = '-- kg';
+    }
+  </script>
+</body>
+</html>

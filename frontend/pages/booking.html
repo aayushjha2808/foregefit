@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Book Session - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-client.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-client.html">Dashboard</a></li>
+      <li><a href="workout.html">Workout</a></li>
+      <li><a href="diet.html">Diet</a></li>
+      <li><a href="progress.html">Progress</a></li>
+      <li><a href="trainers.html">🏋️ Trainers</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;color:#ccc;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>Book a <span style="color:#ff6b35;">Session</span> 📅</h1>
+      <p>Schedule your personal training session</p>
+    </div>
+
+    <h2 class="section-title">New Booking</h2>
+    <div class="progress-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Select Trainer</label>
+          <select id="trainer">
+            <option value="">Loading trainers...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Session Date</label>
+          <input type="date" id="session-date" />
+        </div>
+        <div class="form-group">
+          <label>Session Time</label>
+          <select id="session-time">
+            <option value="">Choose time</option>
+            <option value="06:00">6:00 AM</option>
+            <option value="07:00">7:00 AM</option>
+            <option value="08:00">8:00 AM</option>
+            <option value="09:00">9:00 AM</option>
+            <option value="17:00">5:00 PM</option>
+            <option value="18:00">6:00 PM</option>
+            <option value="19:00">7:00 PM</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Session Type</label>
+          <select id="session-type">
+            <option value="Strength Training">Strength Training</option>
+            <option value="Cardio">Cardio</option>
+            <option value="Yoga">Yoga</option>
+            <option value="Nutrition">Nutrition Consultation</option>
+            <option value="Full Body">Full Body</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Duration</label>
+          <select id="duration">
+            <option value="30">30 minutes</option>
+            <option value="60">60 minutes</option>
+            <option value="90">90 minutes</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:flex-end;">
+          <button class="btn-submit" onclick="bookSession()">📅 Book Session</button>
+        </div>
+      </div>
+      <div id="booking-msg" style="display:none;margin-top:15px;padding:12px;border-radius:10px;"></div>
+    </div>
+
+    <h2 class="section-title">Upcoming Sessions</h2>
+    <div id="sessions-loading" style="color:#888;padding:20px;">Loading your sessions...</div>
+    <div id="sessions-list"></div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    checkAuth();
+    var BAPI = 'http://localhost:5000/api';
+
+    // Load real trainers from database
+    async function loadTrainers() {
+      try {
+        const res      = await fetch(BAPI + '/trainer/all-trainers');
+        const trainers = await res.json();
+
+        if (trainers.length === 0) {
+          document.getElementById('trainer').innerHTML =
+            '<option value="">No trainers registered yet</option>';
+          return;
+        }
+
+        let options = '<option value="">Choose a trainer</option>';
+        trainers.forEach(t => {
+          options += `<option value="${t.id}">${t.name} — ${t.trainer_specialty || 'General Fitness'}</option>`;
+        });
+        document.getElementById('trainer').innerHTML = options;
+
+      } catch (err) {
+        console.error('Trainer load error:', err);
+        document.getElementById('trainer').innerHTML =
+          '<option value="">Error loading trainers</option>';
+      }
+    }
+
+    // Load real sessions from database
+    async function loadMySessions() {
+      const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+      try {
+        const res      = await fetch(BAPI + '/trainer/sessions/' + currentUser.id);
+        const sessions = await res.json();
+
+        document.getElementById('sessions-loading').style.display = 'none';
+
+        if (!sessions || sessions.length === 0) {
+          document.getElementById('sessions-list').innerHTML =
+            '<p style="color:#888;padding:20px;">No sessions booked yet!</p>';
+          return;
+        }
+
+        let html = '<div class="today-workout">';
+        sessions.forEach(s => {
+          const statusColor = s.status === 'completed' ? '#10b981' :
+                              s.status === 'cancelled'  ? '#ff3333' : '#ff6b35';
+          html += `
+            <div class="workout-item">
+              <span class="exercise-name">📅 ${s.session_type}</span>
+              <span class="exercise-detail">${s.session_date} at ${s.session_time || '--'}</span>
+              <span class="muscle-tag" style="color:${statusColor};">${s.status}</span>
+            </div>`;
+        });
+        html += '</div>';
+        document.getElementById('sessions-list').innerHTML = html;
+
+      } catch (err) {
+        document.getElementById('sessions-loading').textContent = '❌ Cannot load sessions!';
+      }
+    }
+
+    // Book session
+    async function bookSession() {
+      const trainer  = document.getElementById('trainer').value;
+      const date     = document.getElementById('session-date').value;
+      const time     = document.getElementById('session-time').value;
+      const type     = document.getElementById('session-type').value;
+      const duration = document.getElementById('duration').value;
+      const msg      = document.getElementById('booking-msg');
+
+      if (!trainer || !date || !time) {
+        msg.style.display    = 'block';
+        msg.style.background = 'rgba(255,50,50,0.1)';
+        msg.style.color      = '#ff6666';
+        msg.style.border     = '1px solid #ff3333';
+        msg.textContent      = '❌ Please fill all fields!';
+        return;
+      }
+
+      const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+
+      try {
+        const res = await fetch(BAPI + '/trainer/sessions', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            trainer_id:    trainer,
+            client_id:     currentUser.id,
+            session_date:  date,
+            session_time:  time,
+            session_type:  type,
+            duration_mins: parseInt(duration)
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          msg.style.display    = 'block';
+          msg.style.background = 'rgba(50,255,100,0.1)';
+          msg.style.color      = '#66ff88';
+          msg.style.border     = '1px solid #33ff66';
+          msg.textContent      = '✅ Session booked! Your trainer will confirm shortly.';
+          loadMySessions();
+        } else {
+          msg.style.display = 'block';
+          msg.style.color   = '#ff6666';
+          msg.textContent   = '❌ ' + data.message;
+        }
+      } catch (err) {
+        msg.style.display = 'block';
+        msg.style.color   = '#ff6666';
+        msg.textContent   = '❌ Cannot connect to server!';
+      }
+    }
+
+    loadTrainers();
+    loadMySessions();
+  </script>
+</body>
+</html>

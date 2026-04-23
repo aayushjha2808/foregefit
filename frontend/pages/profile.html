@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Profile - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-client.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-client.html">Dashboard</a></li>
+      <li><a href="workout.html">Workout</a></li>
+      <li><a href="diet.html">Diet</a></li>
+      <li><a href="progress.html">Progress</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;color:#ccc;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>My <span style="color:#ff6b35;">Profile</span> 👤</h1>
+      <p>Set your goal and we will personalize everything for you!</p>
+    </div>
+
+    <div class="profile-grid">
+
+      <!-- LEFT CARD -->
+      <div class="profile-card">
+        <div class="profile-avatar">👤</div>
+        <h2 id="profile-name">Loading...</h2>
+        <p id="profile-email" style="color:#888;margin:8px 0;">Loading...</p>
+        <span class="muscle-tag" id="profile-role">Client</span>
+
+        <!-- GOAL DISPLAY -->
+        <div style="margin-top:25px;padding:15px;background:#111;border-radius:12px;text-align:left;">
+          <p style="color:#888;font-size:13px;margin-bottom:10px;">Current Goal</p>
+          <p id="current-goal-display" style="color:#ff6b35;font-weight:700;font-size:16px;">Not set yet</p>
+          <p style="color:#888;font-size:13px;margin-top:10px;">Food Preference</p>
+          <p id="current-food-display" style="color:#ff6b35;font-weight:700;font-size:16px;">Not set yet</p>
+          <p style="color:#888;font-size:13px;margin-top:10px;">Target Weight</p>
+          <p id="current-target-display" style="color:#ff6b35;font-weight:700;font-size:16px;">Not set yet</p>
+        </div>
+      </div>
+
+      <!-- RIGHT FORM -->
+      <div class="profile-form">
+        <!-- MY TRAINER INFO -->
+        <div id="trainer-info-card" style="display:none;background:#1a1a1a;border:1px solid #3b82f6;border-radius:15px;padding:25px;margin-bottom:25px;">
+          <h3 style="color:#3b82f6;margin-bottom:15px;">🏋️ My Current Trainer</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <h4 id="profile-trainer-name" style="font-size:18px;margin-bottom:5px;"></h4>
+              <p id="profile-trainer-specialty" style="color:#888;font-size:14px;"></p>
+              <p id="profile-trainer-id" style="color:#3b82f6;font-size:13px;font-weight:600;"></p>
+            </div>
+            <a href="trainers.html" style="background:transparent;border:1px solid #3b82f6;color:#3b82f6;padding:10px 20px;border-radius:20px;text-decoration:none;font-size:13px;">
+              🔄 Change
+            </a>
+          </div>
+        </div>
+        <h2 class="section-title">Update Your Profile & Goal</h2>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="update-name" placeholder="Your full name" />
+          </div>
+          <div class="form-group">
+            <label>Age</label>
+            <input type="number" id="update-age" placeholder="Your age" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Current Weight (kg)</label>
+            <input type="number" id="update-weight" placeholder="e.g. 80" />
+          </div>
+          <div class="form-group">
+            <label>Target Weight (kg)</label>
+            <input type="number" id="update-target" placeholder="e.g. 70" />
+          </div>
+          <div class="form-group">
+            <label>Height (cm)</label>
+            <input type="number" id="update-height" placeholder="e.g. 175" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>🎯 My Fitness Goal</label>
+            <select id="update-goal">
+              <option value="">Select your goal</option>
+              <option value="weightloss">⬇️ Weight Loss — Burn fat, lose weight</option>
+              <option value="musclegain">💪 Muscle Gain — Build muscle, gain weight</option>
+              <option value="maintain">⚖️ Maintain Weight — Stay fit and healthy</option>
+              <option value="endurance">🏃 Endurance — Improve stamina and energy</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>🥗 Food Preference</label>
+            <select id="update-food">
+              <option value="">Select food type</option>
+              <option value="veg">🥦 Vegetarian</option>
+              <option value="semi">🥚 Semi-Veg (Eggs + Veg)</option>
+              <option value="nonveg">🍗 Non-Vegetarian</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-submit" onclick="saveProfile()">💾 Save Profile & Goal</button>
+        <div id="profile-msg" style="display:none;margin-top:15px;padding:12px;border-radius:10px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    const user = checkAuth();
+    if (user) {
+      document.getElementById('profile-name').textContent = user.name;
+      document.getElementById('profile-email').textContent = user.email;
+      document.getElementById('profile-role').textContent = user.role;
+      document.getElementById('update-name').value = user.name;
+    }
+
+    // Load saved profile
+    const savedProfile = JSON.parse(localStorage.getItem('userProfile') || '{}');
+    if (savedProfile.age)    document.getElementById('update-age').value    = savedProfile.age;
+    if (savedProfile.weight) document.getElementById('update-weight').value = savedProfile.weight;
+    if (savedProfile.target) document.getElementById('update-target').value = savedProfile.target;
+    if (savedProfile.height) document.getElementById('update-height').value = savedProfile.height;
+    if (savedProfile.goal)   document.getElementById('update-goal').value   = savedProfile.goal;
+    if (savedProfile.food)   document.getElementById('update-food').value   = savedProfile.food;
+
+    // Show current values
+    updateDisplayCards();
+
+    function updateDisplayCards() {
+      const p = JSON.parse(localStorage.getItem('userProfile') || '{}');
+      const goalNames = {
+        weightloss: '⬇️ Weight Loss',
+        musclegain: '💪 Muscle Gain',
+        maintain:   '⚖️ Maintain Weight',
+        endurance:  '🏃 Endurance'
+      };
+      const foodNames = {
+        veg:    '🥦 Vegetarian',
+        semi:   '🥚 Semi-Veg',
+        nonveg: '🍗 Non-Veg'
+      };
+      document.getElementById('current-goal-display').textContent  = goalNames[p.goal]   || 'Not set yet';
+      document.getElementById('current-food-display').textContent  = foodNames[p.food]   || 'Not set yet';
+      document.getElementById('current-target-display').textContent = p.target ? p.target + ' kg' : 'Not set yet';
+    }
+
+    function saveProfile() {
+      const name   = document.getElementById('update-name').value;
+      const age    = document.getElementById('update-age').value;
+      const weight = document.getElementById('update-weight').value;
+      const target = document.getElementById('update-target').value;
+      const height = document.getElementById('update-height').value;
+      const goal   = document.getElementById('update-goal').value;
+      const food   = document.getElementById('update-food').value;
+      const msg    = document.getElementById('profile-msg');
+
+      if (!goal || !food || !weight || !target) {
+        msg.style.display    = 'block';
+        msg.style.background = 'rgba(255,50,50,0.1)';
+        msg.style.border     = '1px solid #ff3333';
+        msg.style.color      = '#ff6666';
+        msg.textContent      = '❌ Please fill Goal, Food Type, Current Weight and Target Weight!';
+        return;
+      }
+
+      // Save to localStorage
+      const profile = { name, age, weight, target, height, goal, food };
+      localStorage.setItem('userProfile', JSON.stringify(profile));
+
+      // Update user name
+      // Load THIS user's profile only
+      const currentUser  = JSON.parse(localStorage.getItem('user') || '{}');
+      const profileKey   = 'userProfile_' + currentUser.email;
+      const savedProfile = JSON.parse(localStorage.getItem(profileKey) || '{}');
+      // If profile empty — fill from registration data
+      if (!savedProfile.age && currentUser.age) {
+        savedProfile.age    = currentUser.age;
+        savedProfile.weight = currentUser.weight;
+        savedProfile.height = currentUser.height;
+        savedProfile.goal   = currentUser.fitness_goal;
+        savedProfile.name   = currentUser.name;
+        localStorage.setItem(profileKey, JSON.stringify(savedProfile));
+        localStorage.setItem('userProfile', JSON.stringify(savedProfile));
+      }
+      // Also set as current profile for other pages
+      if (Object.keys(savedProfile).length > 0) {
+        localStorage.setItem('userProfile', JSON.stringify(savedProfile));
+      } else {
+        localStorage.removeItem('userProfile');
+      }
+      user.name = name;
+      const userEmail = JSON.parse(localStorage.getItem('user') || '{}').email;
+      localStorage.setItem('userProfile_' + userEmail, JSON.stringify(profile));
+      localStorage.setItem('userProfile', JSON.stringify(profile));
+
+      msg.style.display    = 'block';
+      msg.style.background = 'rgba(50,255,100,0.1)';
+      msg.style.border     = '1px solid #33ff66';
+      msg.style.color      = '#66ff88';
+      msg.textContent      = '✅ Profile saved! Your diet and dashboard are now personalized!';
+
+      updateDisplayCards();
+
+      setTimeout(() => {
+        window.location.href = 'dashboard-client.html';
+      }, 2000);
+    }
+    // Load my trainer
+    async function loadMyTrainerProfile() {
+      try {
+        const res     = await fetch(`http://localhost:5000/api/trainer/my-trainer/${currentUser.id}`);
+        const trainer = await res.json();
+
+        if (trainer) {
+          document.getElementById('trainer-info-card').style.display      = 'block';
+          document.getElementById('profile-trainer-name').textContent      = trainer.name;
+          document.getElementById('profile-trainer-specialty').textContent = trainer.trainer_specialty || 'General Fitness';
+          document.getElementById('profile-trainer-id').textContent        = 'ID: ' + trainer.unique_id;
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    loadMyTrainerProfile();
+  </script>
+</body>
+</html>

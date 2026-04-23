@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>All Clients - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-trainer.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-trainer.html">Dashboard</a></li>
+      <li><a href="trainer-clients.html">My Clients</a></li>
+      <li><a href="trainer-sessions.html">Sessions</a></li>
+      <li><button onclick="logoutTrainer()" class="btn-login" style="cursor:pointer;border:none;background:transparent;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>Browse <span style="color:#ff6b35;">All Clients</span> 👥</h1>
+      <p>Select clients you want to train!</p>
+    </div>
+
+    <!-- SEARCH -->
+    <div style="margin-bottom:25px;">
+      <input type="text" id="search-input"
+        placeholder="🔍 Search by name, email or goal..."
+        oninput="searchClients()"
+        style="width:100%;padding:14px 20px;background:#1a1a1a;border:1px solid #333;border-radius:12px;color:#fff;font-size:15px;font-family:'Poppins',sans-serif;"/>
+    </div>
+
+    <!-- FILTER BY GOAL -->
+    <div class="food-toggle" style="margin-bottom:30px;flex-wrap:wrap;">
+      <button class="toggle-btn active-toggle" onclick="filterGoal('all')">All</button>
+      <button class="toggle-btn" onclick="filterGoal('weightloss')">⬇️ Weight Loss</button>
+      <button class="toggle-btn" onclick="filterGoal('musclegain')">💪 Muscle Gain</button>
+      <button class="toggle-btn" onclick="filterGoal('maintain')">⚖️ Maintain</button>
+      <button class="toggle-btn" onclick="filterGoal('endurance')">🏃 Endurance</button>
+    </div>
+
+    <h2 class="section-title">All Registered Clients</h2>
+    <div id="clients-loading" style="color:#888;padding:20px;">Loading clients...</div>
+    <div id="clients-container"></div>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    const user = checkAuth();
+    
+    var allClients = [];
+
+    const goalNames = {
+      weightloss: '⬇️ Weight Loss',
+      musclegain: '💪 Muscle Gain',
+      maintain:   '⚖️ Maintain',
+      endurance:  '🏃 Endurance'
+    };
+
+    async function loadAllClients() {
+      try {
+        const res  = await fetch(`http://localhost:5000/api/trainer/clients`);
+        allClients = await res.json();
+        document.getElementById('clients-loading').style.display = 'none';
+        renderClients(allClients);
+      } catch (err) {
+        document.getElementById('clients-loading').textContent = '❌ Cannot connect to server!';
+      }
+    }
+
+    function renderClients(clients) {
+      if (clients.length === 0) {
+        document.getElementById('clients-container').innerHTML =
+          '<p style="color:#888;">No clients found.</p>';
+        return;
+      }
+
+      let html = '<div class="quick-grid">';
+      clients.forEach(client => {
+        const goal     = goalNames[client.fitness_goal] || 'Not set';
+        const isMyClient = client.my_trainer_id === user.id;
+        const date     = new Date(client.created_at).toLocaleDateString();
+
+        html += `
+          <div class="quick-card" style="${isMyClient ? 'border-color:#10b981;' : ''}">
+            <div class="quick-icon">👤</div>
+            <h3>${client.name}</h3>
+            <p style="color:#ff6b35;font-size:12px;font-weight:600;">${client.unique_id || ''}</p>
+            <p style="color:#888;font-size:13px;margin-bottom:3px;">${client.email}</p>
+            <p style="color:#ccc;font-size:13px;margin-bottom:3px;">Goal: ${goal}</p>
+            <p style="color:#555;font-size:12px;margin-bottom:5px;">
+              Age: ${client.age || '--'} |
+              Weight: ${client.weight || '--'} kg |
+              Height: ${client.height || '--'} cm
+            </p>
+            <p style="color:#555;font-size:12px;margin-bottom:15px;">Joined: ${date}</p>
+
+            ${isMyClient ?
+              `<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:20px;padding:8px;color:#10b981;font-size:13px;font-weight:600;text-align:center;">
+                ✅ Your Client
+              </div>
+              <button onclick="createWorkoutFor(${client.id}, '${client.name}')"
+                style="width:100%;margin-top:8px;background:#3b82f6;color:white;border:none;padding:8px;border-radius:20px;cursor:pointer;font-size:12px;font-family:'Poppins',sans-serif;">
+                💪 Create Workout
+              </button>` :
+              `<button onclick="acceptClient(${client.id}, '${client.name}')"
+                style="width:100%;background:#ff6b35;color:white;border:none;padding:10px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;font-family:'Poppins',sans-serif;">
+                ➕ Add as My Client
+              </button>`
+            }
+          </div>`;
+      });
+      html += '</div>';
+      document.getElementById('clients-container').innerHTML = html;
+    }
+
+    async function acceptClient(clientId, clientName) {
+      if (!confirm(`Add ${clientName} as your client?`)) return;
+
+      try {
+        const res = await fetch(`http://localhost:5000/api/trainer/accept-client`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            trainer_id: user.id,
+            client_id:  clientId
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          alert(`✅ ${clientName} is now your client!`);
+          loadAllClients();
+        } else {
+          alert('❌ ' + data.message);
+        }
+      } catch (err) {
+        alert('❌ Cannot connect to server!');
+      }
+    }
+
+    function createWorkoutFor(id, name) {
+      window.location.href =
+        `trainer-workout.html?client_id=${id}&client_name=${name}`;
+    }
+
+    function searchClients() {
+      const query    = document.getElementById('search-input').value.toLowerCase();
+      const filtered = allClients.filter(c =>
+        c.name.toLowerCase().includes(query) ||
+        c.email.toLowerCase().includes(query) ||
+        (c.fitness_goal || '').toLowerCase().includes(query)
+      );
+      renderClients(filtered);
+    }
+
+    function filterGoal(goal) {
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active-toggle'));
+      event.target.classList.add('active-toggle');
+
+      const filtered = goal === 'all'
+        ? allClients
+        : allClients.filter(c => c.fitness_goal === goal);
+      renderClients(filtered);
+    }
+
+    function logoutTrainer() {
+      localStorage.clear();
+      window.location.href = '../login-trainer.html';
+    }
+
+    loadAllClients();
+  </script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Join as Client - ForgeFit</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="index.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="login-client.html" class="btn-login">Client Login</a></li>
+      <li><a href="register-trainer.html" class="btn-register">Join as Trainer</a></li>
+    </ul>
+  </nav>
+
+  <section class="auth-section">
+    <div class="auth-card" style="max-width:550px;">
+
+      <div class="auth-header">
+        <h2>Join as Client 💪</h2>
+        <p>Start your fitness journey with 7 days FREE trial!</p>
+      </div>
+
+      <!-- FREE TRIAL BANNER -->
+      <div style="background:rgba(255,107,53,0.15);border:1px solid #ff6b35;border-radius:12px;padding:15px;margin-bottom:25px;text-align:center;">
+        <h3 style="color:#ff6b35;margin-bottom:5px;">🎉 7 Days FREE Trial!</h3>
+        <p style="color:#ccc;font-size:13px;">No charges during trial. Cancel anytime.</p>
+      </div>
+
+      <div id="error-msg"   class="error-msg"   style="display:none;"></div>
+      <div id="success-msg" class="success-msg" style="display:none;"></div>
+
+      <!-- STEP 1 — Personal Info -->
+      <div id="step-1">
+        <h3 style="color:#ff6b35;margin-bottom:20px;">Step 1 — Personal Info</h3>
+
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="name" placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="email" placeholder="Your email" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="password" placeholder="Create password" />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;">
+          <div class="form-group">
+            <label>Age</label>
+            <input type="number" id="age" placeholder="e.g. 25" />
+          </div>
+          <div class="form-group">
+            <label>Weight (kg)</label>
+            <input type="number" id="weight" placeholder="e.g. 70" />
+          </div>
+          <div class="form-group">
+            <label>Height (cm)</label>
+            <input type="number" id="height" placeholder="e.g. 175" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Fitness Goal</label>
+          <select id="fitness_goal">
+            <option value="weightloss">⬇️ Weight Loss</option>
+            <option value="musclegain">💪 Muscle Gain</option>
+            <option value="maintain">⚖️ Maintain Weight</option>
+            <option value="endurance">🏃 Endurance</option>
+          </select>
+        </div>
+
+        <button class="btn-submit" onclick="goToStep2()">Next → Choose Plan</button>
+      </div>
+
+      <!-- STEP 2 — Choose Plan -->
+      <div id="step-2" style="display:none;">
+        <h3 style="color:#ff6b35;margin-bottom:20px;">Step 2 — Choose Your Plan</h3>
+
+        <div style="display:flex;flex-direction:column;gap:15px;margin-bottom:25px;">
+
+          <!-- Monthly -->
+          <div class="plan-card" id="plan-monthly" onclick="selectPlan('monthly')">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <h4>📅 Monthly Plan</h4>
+                <p style="color:#888;font-size:13px;">Billed every month</p>
+              </div>
+              <div style="text-align:right;">
+                <h3 style="color:#ff6b35;">₹500</h3>
+                <p style="color:#888;font-size:12px;">per month</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 Months -->
+          <div class="plan-card" id="plan-halfyearly" onclick="selectPlan('halfyearly')">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <h4>📆 6 Months Plan</h4>
+                <p style="color:#888;font-size:13px;">Save ₹500 vs monthly!</p>
+              </div>
+              <div style="text-align:right;">
+                <h3 style="color:#ff6b35;">₹1500</h3>
+                <p style="color:#888;font-size:12px;">per 6 months</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Yearly -->
+          <div class="plan-card selected-plan" id="plan-yearly" onclick="selectPlan('yearly')">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <h4>🏆 Yearly Plan <span style="background:#ff6b35;color:white;padding:2px 8px;border-radius:10px;font-size:11px;">BEST VALUE</span></h4>
+                <p style="color:#888;font-size:13px;">Save ₹1500 vs monthly!</p>
+              </div>
+              <div style="text-align:right;">
+                <h3 style="color:#ff6b35;">₹2500</h3>
+                <p style="color:#888;font-size:12px;">per year</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="background:#111;border-radius:12px;padding:15px;margin-bottom:20px;">
+          <p style="color:#888;font-size:13px;text-align:center;">
+            🎉 <strong style="color:#ff6b35;">7 days FREE</strong> then
+            <strong id="plan-price-show" style="color:#fff;">₹2500/year</strong> — Cancel anytime!
+          </p>
+        </div>
+
+        <button class="btn-submit" onclick="proceedToPayment()">
+          💳 Pay & Start Free Trial
+        </button>
+        <button onclick="document.getElementById('step-1').style.display='block';document.getElementById('step-2').style.display='none';"
+          style="width:100%;margin-top:10px;background:transparent;border:1px solid #333;color:#888;padding:12px;border-radius:30px;cursor:pointer;font-family:'Poppins',sans-serif;">
+          ← Back
+        </button>
+      </div>
+
+      <p class="auth-switch">Already have an account? <a href="login-client.html">Login here</a></p>
+    </div>
+  </section>
+
+  <!-- Razorpay Script -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  
+  <script>
+    var API = 'http://localhost:5000/api';
+    let selectedPlan = 'yearly';
+
+    const planDetails = {
+      monthly:    { price: 500,  display: '₹500/month' },
+      halfyearly: { price: 1500, display: '₹1500/6 months' },
+      yearly:     { price: 2500, display: '₹2500/year' }
+    };
+
+    function selectPlan(plan) {
+      selectedPlan = plan;
+      document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected-plan'));
+      document.getElementById('plan-' + plan).classList.add('selected-plan');
+      document.getElementById('plan-price-show').textContent = planDetails[plan].display;
+    }
+
+    function goToStep2() {
+      const name     = document.getElementById('name').value.trim();
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!name || !email || !password) {
+        const el         = document.getElementById('error-msg');
+        el.textContent   = '❌ Please fill name, email and password!';
+        el.style.display = 'block';
+      return;
+    }
+
+    document.getElementById('error-msg').style.display = 'none';
+    document.getElementById('step-1').style.display    = 'none';
+    document.getElementById('step-2').style.display    = 'block';
+  }
+
+    function proceedToPayment() {
+      const name  = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const plan  = planDetails[selectedPlan];
+
+      // Razorpay options
+      const options = {
+        key:         'rzp_test_SY79cs4u1C1GW9',
+        amount:      plan.price * 100, // in paise
+        currency:    'INR',
+        name:        'ForgeFit',
+        description: `${selectedPlan} subscription - 7 days free trial`,
+        image:       '',
+        prefill: {
+          name:  name,
+          email: email
+        },
+        theme: {
+          color: '#ff6b35'
+        },
+        handler: function(response) {
+          // Payment successful — now register user
+          registerClientWithPayment(response.razorpay_payment_id);
+        }
+      };
+
+      const rzp = new Razorpay(options);
+      rzp.open();
+    }
+
+    async function registerClientWithPayment(paymentId) {
+      const name         = document.getElementById('name').value.trim();
+      const email        = document.getElementById('email').value.trim();
+      const password     = document.getElementById('password').value.trim();
+      const age          = document.getElementById('age').value;
+      const weight       = document.getElementById('weight').value;
+      const height       = document.getElementById('height').value;
+      const fitness_goal = document.getElementById('fitness_goal').value;
+
+      try {
+        const res = await fetch(`${API}/auth/register-client`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name, email, password, age, weight,
+            height, fitness_goal,
+            subscription_plan: selectedPlan,
+            payment_id: paymentId
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showSuccess(`🎉 Account created! Your ID: ${data.unique_id} — 7 days free trial started!`);
+          setTimeout(() => window.location.href = 'login-client.html', 3000);
+        } else {
+          showError(data.message || 'Registration failed!');
+        }
+      } catch (err) {
+        showError('Cannot connect to server!');
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-msg');
+      el.textContent   = msg;
+      el.style.display = 'block';
+      document.getElementById('success-msg').style.display = 'none';
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('success-msg');
+      el.textContent   = msg;
+      el.style.display = 'block';
+      document.getElementById('error-msg').style.display = 'none';
+    }
+  </script>
+  <script>
+    document.addEventListener('keydown', function(e) {
+      if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+        window.location.href = 'admin-login.html';
+      }
+    });
+  </script>
+</body>
+</html>

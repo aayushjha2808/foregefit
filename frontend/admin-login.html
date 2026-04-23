@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Login - ForgeFit</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body style="background:#0a0a0a;">
+
+  <section style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0a0a0a 0%,#1a1a2e 100%);padding:40px 20px;">
+    <div style="width:100%;max-width:420px;">
+
+      <!-- LOGO -->
+      <div style="text-align:center;margin-bottom:40px;">
+        <div style="font-size:50px;margin-bottom:10px;">⚙️</div>
+        <h1 style="font-size:28px;font-weight:900;color:#fff;">ForgeFit</h1>
+        <p style="color:#ff6b35;font-weight:600;font-size:14px;letter-spacing:3px;">ADMIN PANEL</p>
+      </div>
+
+      <!-- LOGIN CARD -->
+      <div style="background:#1a1a1a;border:1px solid #222;border-radius:20px;padding:40px 35px;">
+
+        <h2 style="font-size:22px;font-weight:700;margin-bottom:5px;text-align:center;">Welcome Back</h2>
+        <p style="color:#888;font-size:13px;text-align:center;margin-bottom:30px;">Sign in to access admin panel</p>
+
+        <div id="error-msg" class="error-msg" style="display:none;"></div>
+        <div id="success-msg" class="success-msg" style="display:none;"></div>
+
+        <div class="form-group">
+          <label style="color:#ccc;font-size:13px;display:block;margin-bottom:8px;">Admin Email</label>
+          <input type="email" id="email" placeholder="admin@forgefit.com"
+            style="width:100%;padding:13px 16px;background:#111;border:1px solid #333;border-radius:10px;color:#fff;font-size:14px;font-family:'Poppins',sans-serif;"
+            onkeypress="if(event.key==='Enter') loginAdmin()" />
+        </div>
+
+        <div class="form-group">
+          <label style="color:#ccc;font-size:13px;display:block;margin-bottom:8px;">Password</label>
+          <input type="password" id="password" placeholder="Enter admin password"
+            style="width:100%;padding:13px 16px;background:#111;border:1px solid #333;border-radius:10px;color:#fff;font-size:14px;font-family:'Poppins',sans-serif;"
+            onkeypress="if(event.key==='Enter') loginAdmin()" />
+        </div>
+
+        <button onclick="loginAdmin()"
+          style="width:100%;padding:14px;background:#ff6b35;color:white;border:none;border-radius:30px;font-size:16px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;margin-top:10px;transition:all 0.3s;">
+          ⚙️ Sign In as Admin
+        </button>
+
+        <div style="margin-top:25px;padding-top:20px;border-top:1px solid #222;text-align:center;">
+          <p style="color:#555;font-size:12px;">Not an admin?</p>
+          <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
+            <a href="login-client.html" style="color:#ff6b35;font-size:13px;text-decoration:none;">Client Login</a>
+            <span style="color:#333;">|</span>
+            <a href="login-trainer.html" style="color:#ff6b35;font-size:13px;text-decoration:none;">Trainer Login</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <p style="text-align:center;color:#333;font-size:12px;margin-top:20px;">
+        © 2024 ForgeFit. Admin access only.
+      </p>
+    </div>
+  </section>
+
+  <script>
+    var API = 'http://localhost:5000/api';
+
+    async function loginAdmin() {
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!email || !password) {
+        showError('Please fill all fields!');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            email,
+            password,
+            expected_role: 'any'
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          if (data.user.role !== 'admin') {
+            showError('❌ Access denied! This login is for admins only!');
+            return;
+          }
+
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user',  JSON.stringify(data.user));
+
+          showSuccess('✅ Welcome Admin! Redirecting...');
+          setTimeout(() => {
+            window.location.href = 'pages/admin.html';
+          }, 1500);
+
+        } else {
+          showError(data.message || 'Login failed!');
+        }
+
+      } catch (err) {
+        showError('Cannot connect to server! Make sure backend is running.');
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-msg');
+      el.textContent   = msg;
+      el.style.display = 'block';
+      document.getElementById('success-msg').style.display = 'none';
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('success-msg');
+      el.textContent   = msg;
+      el.style.display = 'block';
+      document.getElementById('error-msg').style.display = 'none';
+    }
+  </script>
+</body>
+</html>

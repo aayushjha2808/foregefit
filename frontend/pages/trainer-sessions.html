@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sessions - ForgeFit</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="dashboard-trainer.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="dashboard-trainer.html">Dashboard</a></li>
+      <li><a href="trainer-clients.html">Clients</a></li>
+      <li><button onclick="logout()" class="btn-login" style="cursor:pointer;border:none;background:transparent;">Logout</button></li>
+    </ul>
+  </nav>
+
+  <section class="dashboard">
+    <div class="dashboard-header">
+      <h1>Manage <span style="color:#ff6b35;">Sessions</span> 📅</h1>
+      <p>Book and manage training sessions with clients</p>
+    </div>
+
+    <!-- BOOK SESSION FORM -->
+    <h2 class="section-title">Book New Session</h2>
+    <div class="progress-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Select Client</label>
+          <select id="client-select">
+            <option value="">Loading...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Session Date</label>
+          <input type="date" id="session-date" />
+        </div>
+        <div class="form-group">
+          <label>Session Time</label>
+          <select id="session-time">
+            <option value="06:00">6:00 AM</option>
+            <option value="07:00">7:00 AM</option>
+            <option value="08:00">8:00 AM</option>
+            <option value="09:00">9:00 AM</option>
+            <option value="17:00">5:00 PM</option>
+            <option value="18:00">6:00 PM</option>
+            <option value="19:00">7:00 PM</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Session Type</label>
+          <select id="session-type">
+            <option value="Strength Training">Strength Training</option>
+            <option value="Cardio">Cardio</option>
+            <option value="Yoga">Yoga</option>
+            <option value="Nutrition">Nutrition Consultation</option>
+            <option value="Full Body">Full Body</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Duration (mins)</label>
+          <select id="duration">
+            <option value="30">30 minutes</option>
+            <option value="60">60 minutes</option>
+            <option value="90">90 minutes</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:flex-end;">
+          <button class="btn-submit" onclick="bookSession()">📅 Book Session</button>
+        </div>
+      </div>
+      <div id="session-msg" style="display:none;margin-top:15px;padding:12px;border-radius:10px;"></div>
+    </div>
+
+    <!-- ALL SESSIONS -->
+    <h2 class="section-title">All Sessions</h2>
+    <div id="sessions-loading" style="color:#888;padding:20px;">Loading sessions...</div>
+    <table class="clients-table" id="sessions-table" style="display:none;">
+      <thead>
+        <tr>
+          <th>Client</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Type</th>
+          <th>Duration</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="sessions-tbody"></tbody>
+    </table>
+
+  </section>
+
+  <script src="../js/auth.js"></script>
+  <script>
+    const user = checkAuth();
+    
+
+    async function loadClients() {
+      try {
+        const res     = await fetch(`http://localhost:5000/api/trainer/clients`);
+        const clients = await res.json();
+        let options   = '<option value="">Select client</option>';
+        clients.forEach(c => {
+          options += `<option value="${c.id}">${c.name}</option>`;
+        });
+        document.getElementById('client-select').innerHTML = options;
+      } catch (err) { console.error(err); }
+    }
+
+    async function loadSessions() {
+      try {
+        const res      = await fetch(`http://localhost:5000/api/trainer/sessions/${user.id}`);
+        const sessions = await res.json();
+
+        document.getElementById('sessions-loading').style.display = 'none';
+        document.getElementById('sessions-table').style.display   = 'table';
+
+        if (sessions.length === 0) {
+          document.getElementById('sessions-tbody').innerHTML =
+            '<tr><td colspan="7" style="text-align:center;color:#888;">No sessions booked yet</td></tr>';
+          return;
+        }
+
+        let html = '';
+        sessions.forEach(s => {
+          const statusColor = s.status === 'completed' ? '#10b981' :
+                              s.status === 'cancelled'  ? '#ff3333' : '#ff6b35';
+          html += `
+            <tr>
+              <td><strong>${s.client_name}</strong></td>
+              <td>${s.session_date}</td>
+              <td>${s.session_time}</td>
+              <td>${s.session_type}</td>
+              <td>${s.duration_mins} mins</td>
+              <td><span style="color:${statusColor};font-weight:600;">${s.status}</span></td>
+              <td>
+                <button onclick="updateStatus(${s.id}, 'completed')"
+                  style="background:#10b981;color:white;border:none;padding:5px 10px;border-radius:15px;cursor:pointer;font-size:11px;margin-right:4px;">
+                  ✅ Done
+                </button>
+                <button onclick="updateStatus(${s.id}, 'cancelled')"
+                  style="background:#ff3333;color:white;border:none;padding:5px 10px;border-radius:15px;cursor:pointer;font-size:11px;">
+                  ❌ Cancel
+                </button>
+              </td>
+            </tr>`;
+        });
+        document.getElementById('sessions-tbody').innerHTML = html;
+
+      } catch (err) {
+        document.getElementById('sessions-loading').textContent = '❌ Cannot connect to server!';
+      }
+    }
+
+    async function bookSession() {
+      const clientId   = document.getElementById('client-select').value;
+      const date       = document.getElementById('session-date').value;
+      const time       = document.getElementById('session-time').value;
+      const type       = document.getElementById('session-type').value;
+      const duration   = document.getElementById('duration').value;
+      const msg        = document.getElementById('session-msg');
+
+      if (!clientId || !date) {
+        msg.style.display    = 'block';
+        msg.style.background = 'rgba(255,50,50,0.1)';
+        msg.style.border     = '1px solid #ff3333';
+        msg.style.color      = '#ff6666';
+        msg.textContent      = '❌ Please select client and date!';
+        return;
+      }
+
+      try {
+        const res = await fetch(`http://localhost:5000/api/trainer/sessions`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            trainer_id:   user.id,
+            client_id:    clientId,
+            session_date: date,
+            session_time: time,
+            session_type: type,
+            duration_mins: parseInt(duration)
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          msg.style.display    = 'block';
+          msg.style.background = 'rgba(50,255,100,0.1)';
+          msg.style.border     = '1px solid #33ff66';
+          msg.style.color      = '#66ff88';
+          msg.textContent      = '✅ Session booked successfully!';
+          loadSessions();
+        }
+      } catch (err) {
+        msg.style.display = 'block';
+        msg.style.color   = '#ff6666';
+        msg.textContent   = '❌ Cannot connect to server!';
+      }
+    }
+
+    async function updateStatus(sessionId, status) {
+      try {
+        await fetch(`http://localhost:5000/api/trainer/sessions/${sessionId}/status`, {
+          method:  'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        loadSessions();
+      } catch (err) { console.error(err); }
+    }
+
+    loadClients();
+    loadSessions();
+  </script>
+</body>
+</html>

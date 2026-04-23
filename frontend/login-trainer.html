@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Trainer Login - ForgeFit</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><a href="index.html" style="text-decoration:none;color:#ff6b35;">🏋️ ForgeFit</a></div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="login-client.html" class="btn-login">Client Login</a></li>
+      <li><a href="register-trainer.html" class="btn-register">Join as Trainer</a></li>
+    </ul>
+  </nav>
+
+  <section class="auth-section">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h2>Trainer Login 🏋️</h2>
+        <p>Welcome back! Manage your clients and sessions</p>
+      </div>
+
+      <div id="error-msg" class="error-msg" style="display:none;"></div>
+      <div id="success-msg" class="success-msg" style="display:none;"></div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="email" placeholder="Your trainer email" />
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Your password" />
+      </div>
+
+      <button class="btn-submit" onclick="loginTrainer()">
+        Login as Trainer
+      </button>
+
+      <p class="auth-switch">
+        Don't have account? <a href="register-trainer.html">Register here</a>
+      </p>
+      <p class="auth-switch" style="margin-top:5px;">
+        Are you a client? <a href="login-client.html">Client Login</a>
+      </p>
+    </div>
+  </section>
+
+  <script>
+    var API = 'http://localhost:5000/api';
+
+    async function loginTrainer() {
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!email || !password) {
+        showError('Please fill all fields!');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({
+            email,
+            password,
+            expected_role: 'trainer'
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user',  JSON.stringify(data.user));
+          localStorage.setItem('loggedEmail', data.user.email);
+
+          showSuccess('✅ Login successful! Redirecting to dashboard...');
+
+          setTimeout(() => {
+            window.location.href = 'pages/dashboard-trainer.html';
+          }, 1500);
+
+        } else {
+          showError(data.message || 'Login failed!');
+        }
+
+      } catch (err) {
+        showError('Cannot connect to server! Make sure backend is running.');
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-msg');
+      el.textContent   = msg;
+      el.style.display = 'block';
+      document.getElementById('success-msg').style.display = 'none';
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('success-msg');
+      el.textContent   = msg;
+      el.style.display = 'block';
+      document.getElementById('error-msg').style.display = 'none';
+    }
+  </script>
+  <script>
+    document.addEventListener('keydown', function(e) {
+      if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+        window.location.href = 'admin-login.html';
+      }
+    });
+  </script>
+</body>
+</html>
